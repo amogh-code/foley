@@ -9,7 +9,7 @@
   const smooth = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }, ease = (dt, tau) => 1 - Math.exp(-dt / tau);
   const expo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
   // one hue, from ember to white-hot
-  const HOT = '255,240,212', GOLD = '255,196,96', AMBER = '255,159,10', EMBER = '176,94,8';
+  const HOT = '255,240,212', GOLD = '255,196,96', AMBER = '255,176,72', EMBER = '170,112,44';
   const col = (c, a) => `rgba(${c},${a < 0 ? 0 : a > 1 ? 1 : a.toFixed(3)})`;
   const MAXP = 1200;
 
@@ -171,8 +171,8 @@
       const sh = g.createRadialGradient(B.cx.x, B.cy.x, B.R.x * 0.6, B.cx.x, B.cy.x, B.R.x * 2.1); sh.addColorStop(0, `rgba(0,0,0,${0.55 * B.dim})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H); B.draw(g, W, H, d, { songPos: s.songPos || 0, energy: this.look, paused: s.paused }, this.hq ? 1 : 0.6); this.front(g, s, vis);
       g.globalCompositeOperation = 'lighter'; g.drawImage(this.light, 0, 0); const levels = 3; let src = this.light;
       for (let i = 0; i < levels; i++) { const b = this.b[i]; b.g.globalCompositeOperation = 'copy'; b.g.imageSmoothingQuality = 'medium'; b.g.drawImage(src, 0, 0, b.c.width, b.c.height); if (!i && B.gl) { b.g.globalCompositeOperation = 'lighter'; b.g.globalAlpha = 0.3; b.g.drawImage(B.c, 0, 0, b.c.width, b.c.height); b.g.globalAlpha = 1; } src = b.c; } g.imageSmoothingQuality = 'high'; for (let i = 0; i < levels; i++) { g.globalAlpha = [0.5, 0.5, 0.35 + 0.2 * this.soft][i]; g.drawImage(this.b[i].c, 0, 0, W, H); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-      // the credit is part of the picture, so saved takes carry it
-      g.font = `500 ${13 * d}px Inter, -apple-system, 'Helvetica Neue', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText('Built by Amogh Sai Krishnan', 32 * d, H - 26 * d);
+      // the name is part of the picture, so saved takes carry it; the dot on the page is not in the video, so a take draws one under it
+      g.font = `600 ${13 * d}px -apple-system, 'Helvetica Neue', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.86)'; g.fillText('Built by Amogh Sai Krishnan', 54 * d, H - 31 * d); if (s.take) { g.fillStyle = '#FF5A1F'; g.beginPath(); g.arc(31 * d, H - 31 * d, 13 * d, 0, TAU); g.fill(); }
     }
   }
   FS.airdj = Object.assign(FS.airdj || {}, { Ritual });

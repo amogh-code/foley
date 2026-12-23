@@ -2,12 +2,12 @@
   "title": "Foley",
   "words": "Noise orchestra",
   "what": [
-    "Record about five seconds of any noise, such as a tapped glass, a crushed bottle or a spoken word, and Foley turns it into a fifteen-second piece of music. Every sound you hear comes from your recording. There are no samples, no synthesizer tones and no generative AI.",
+    "Tap five glasses for five seconds and your taps become a fifteen-second song. You can also record any noise of your own, such as a crushed bottle or a spoken word. Every sound in the song comes from that recording. There are no added samples or synthesizer parts, and no generative AI.",
     "Then you can play the track with your hands. Your camera watches your fingers, and a solid body made from your recording floats in front of you. You press it, pull it, stretch it and slice it, and the music follows."
   ],
   "use": [
-    "Open the live link in Chrome on a computer and allow the microphone.",
-    "Press the record button and make a noise for five seconds, or press Play the demo.",
+    "Open the live link in Chrome on a computer.",
+    "Tap the glasses for five seconds. Or press Use your own noise, allow the microphone and make a noise.",
     "Listen, press Remix for another arrangement, or choose Lo-fi, House, Trap or Cinematic. The buttons under the timeline play each part alone.",
     "Press Play it with your hands and allow the camera. It works best in good light with your hands clearly in view.",
     "Raise or lower an open palm for energy, and move it sideways for the filter. Pinch to hold a note, point to pluck notes, and make a fist to repeat the beat.",
@@ -16,6 +16,7 @@
     "Press Record take to save a video of your performance, or Export WAV to save the song. Without a camera, the mouse plays as a hand."
   ],
   "built": [
+    "The glasses are played live and recorded at the same time. Each one is a set of ringing tones like those of a real glass, and less water rings higher. The sound you hear as you tap is written straight into a five-second recording, which goes through the same steps as a microphone recording.",
     "Listening: the recording is cut into slices wherever a new sound starts. Each slice is measured for pitch, brightness, noisiness and attack, then scored for how well it would work as a kick, snare, hi-hat, bass or melody.",
     "Making instruments: the kick is a slice of your recording with its pitch dropped sharply. Bass and melody come from stable stretches of pitch, looped without a seam. If the recording has no pitch, it is passed through a resonator so that it rings at a musical note.",
     "Composing: rules for chords, melody and rhythm write 24 arrangements that fit exactly fifteen seconds. Each one is scored. The best plays at once, while a few more are rendered in the background and judged on how they actually sound.",
@@ -25,28 +26,106 @@
     "Everything ships as one HTML file that also works offline once downloaded."
   ],
   "stack": [
-    { "name": "Plain JavaScript", "why": "runs the whole app with no framework and no server" },
-    { "name": "Web Audio API and AudioWorklet", "why": "render the song and process the live effects" },
-    { "name": "MediaPipe Hand Landmarker", "why": "finds the hands in the camera picture, on your own computer" },
-    { "name": "WebGL 2", "why": "draws the sculpture" },
-    { "name": "Canvas 2D", "why": "draws the light, the threads and the timeline" },
-    { "name": "Web Workers", "why": "keep hand tracking from slowing down the music or the drawing" },
-    { "name": "MediaRecorder", "why": "saves performances as video" },
-    { "name": "Node.js and Playwright", "why": "bundle the app and test it in a real browser" },
-    { "name": "GitHub Pages", "why": "hosts the live link" }
+    {
+      "name": "Plain JavaScript",
+      "why": "runs the whole app with no framework and no server"
+    },
+    {
+      "name": "Web Audio API and AudioWorklet",
+      "why": "render the song and process the live effects"
+    },
+    {
+      "name": "MediaPipe Hand Landmarker",
+      "why": "finds the hands in the camera picture, on your own computer"
+    },
+    {
+      "name": "WebGL 2",
+      "why": "draws the sculpture"
+    },
+    {
+      "name": "Canvas 2D",
+      "why": "draws the light, the threads and the timeline"
+    },
+    {
+      "name": "Web Workers",
+      "why": "keep hand tracking from slowing down the music or the drawing"
+    },
+    {
+      "name": "MediaRecorder",
+      "why": "saves performances as video"
+    },
+    {
+      "name": "Node.js and Playwright",
+      "why": "bundle the app and test it in a real browser"
+    },
+    {
+      "name": "GitHub Pages",
+      "why": "hosts the live link"
+    }
   ],
   "research": [
-    { "text": "The pitch of each slice is found with the YIN method.", "source": "de Cheveigné and Kawahara, YIN, a fundamental frequency estimator for speech and music, 2002", "url": "https://cagnazzo.wp.imt.fr/files/2013/05/2002_JASA_YIN.pdf" },
-    { "text": "Some percussion patterns spread their hits as evenly as possible across the bar, which is how many traditional rhythms are built.", "source": "Toussaint, The Euclidean Algorithm Generates Traditional Musical Rhythms, 2005", "url": "https://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf" },
-    { "text": "The reverb is calculated rather than sampled, using the Freeverb arrangement of comb and all-pass filters. That adds space without adding any outside sound.", "source": "Julius O. Smith, Physical Audio Signal Processing: Freeverb", "url": "https://ccrma.stanford.edu/~jos/pasp/Freeverb.html" },
-    { "text": "Hands are tracked with the MediaPipe Hands model.", "source": "Zhang et al., MediaPipe Hands: On-device Real-time Hand Tracking, 2020", "url": "https://arxiv.org/abs/2006.10214" },
-    { "text": "Shaky hand positions are steadied with the 1€ filter, which smooths a lot when a hand is still and very little when it moves fast.", "source": "Casiez, Roussel and Vogel, 1€ Filter, 2012", "url": "https://hal.archives-ouvertes.fr/hal-00670496" },
-    { "text": "The gestures were checked on photos of real hands. 128 of 131 were read correctly, and several limits were loosened after seeing how people really hold their hands.", "source": "Kapitanov et al., HaGRID: Hand Gesture Recognition Image Dataset, 2022", "url": "https://arxiv.org/abs/2206.08219" }
+    {
+      "text": "The pitch of each slice is found with the YIN method.",
+      "source": "de Cheveigné and Kawahara, YIN, a fundamental frequency estimator for speech and music, 2002",
+      "url": "https://cagnazzo.wp.imt.fr/files/2013/05/2002_JASA_YIN.pdf"
+    },
+    {
+      "text": "Some percussion patterns spread their hits as evenly as possible across the bar, which is how many traditional rhythms are built.",
+      "source": "Toussaint, The Euclidean Algorithm Generates Traditional Musical Rhythms, 2005",
+      "url": "https://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf"
+    },
+    {
+      "text": "The reverb is calculated rather than sampled, using the Freeverb arrangement of comb and all-pass filters. That adds space without adding any outside sound.",
+      "source": "Julius O. Smith, Physical Audio Signal Processing: Freeverb",
+      "url": "https://ccrma.stanford.edu/~jos/pasp/Freeverb.html"
+    },
+    {
+      "text": "Hands are tracked with the MediaPipe Hands model.",
+      "source": "Zhang et al., MediaPipe Hands: On-device Real-time Hand Tracking, 2020",
+      "url": "https://arxiv.org/abs/2006.10214"
+    },
+    {
+      "text": "Shaky hand positions are steadied with the 1€ filter, which smooths a lot when a hand is still and very little when it moves fast.",
+      "source": "Casiez, Roussel and Vogel, 1€ Filter, 2012",
+      "url": "https://hal.archives-ouvertes.fr/hal-00670496"
+    },
+    {
+      "text": "The gestures were checked on photos of real hands. 128 of 131 were read correctly, and several limits were loosened after seeing how people really hold their hands.",
+      "source": "Kapitanov et al., HaGRID: Hand Gesture Recognition Image Dataset, 2022",
+      "url": "https://arxiv.org/abs/2206.08219"
+    }
   ],
   "limits": [
     "Hand control has been tested on photos and simulated hands, not yet with a wide range of people and webcams.",
     "It is built for Chrome on a computer. Other browsers and phones have not been tested.",
     "Fast swipes need the camera tracking to run at 14 frames per second or more, so they may be missed on a slow computer or in poor light.",
     "Loops record the notes you play, not raw sound."
+  ],
+  "pictures": [
+    {
+      "src": "shots/glasses.jpg",
+      "say": "Your taps are the recording"
+    },
+    {
+      "src": "shots/song.jpg",
+      "say": "Five seconds become a song"
+    },
+    {
+      "src": "shots/stretch.jpg",
+      "say": "Two palms stretch it"
+    },
+    {
+      "src": "shots/pinch.jpg",
+      "say": "A pinch pulls out a note"
+    },
+    {
+      "src": "shots/fist.jpg",
+      "say": "A fist slices the beat"
+    }
+  ],
+  "know": [
+    "Every sound came from those five seconds.",
+    "The kick drum is your noise, pitched down.",
+    "Tell a friend: anything on the table is a band."
   ]
 }

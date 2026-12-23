@@ -57,7 +57,7 @@ void main() {
 }`;
   const FRAG = `#version 300 es
 precision highp float; in vec3 N; in vec3 P; in vec2 q; in float D; out vec4 o; uniform float play, slice, dpr, energy, heat, dim; uniform vec4 touch[2];
-const vec3 HOT = vec3(1., .93, .81), GOLD = vec3(1., .78, .46), AMBER = vec3(1., .62, .04), EMBER = vec3(.55, .27, .02);
+const vec3 HOT = vec3(1., .93, .81), GOLD = vec3(1., .78, .46), AMBER = vec3(1., .69, .28), EMBER = vec3(.5, .31, .11);
 void main() {
   vec3 n = normalize(N), v = vec3(0., 0., 1.); float key = max(0., dot(n, normalize(vec3(-.5, -.75, .62)))), fill = max(0., dot(n, normalize(vec3(.8, .35, .3)))), rim = pow(1. - clamp(n.z, 0., 1.), 2.6), spec = pow(max(0., dot(n, normalize(vec3(-.32, -.5, 1.)))), 38.);
   float glow = 0.; for (int i = 0; i < 2; i++) { vec2 d = P.xy - touch[i].xy; glow += touch[i].w * exp(-dot(d, d) / touch[i].z); }

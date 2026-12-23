@@ -2,7 +2,7 @@
 
 Built by Amogh Sai Krishnan. [Play it](https://amogh-code.github.io/foley/), or see [all my cool projects](https://amogh-code.github.io/).
 
-One sound. Fifteen seconds. Record about five seconds of anything (crush a bottle, tap a glass,
+Tap the glasses for five seconds and your taps become a song. Or record about five seconds of anything (crush a bottle, tap a glass,
 say a word) and Foley turns it into a 15-second piece of music. Every sound in the result comes
 from your recording. No generative AI, no network, no API key, no dependencies. Hand tracking uses a small model that runs on your computer.
 
@@ -11,7 +11,7 @@ from your recording. No generative AI, no network, no API key, no dependencies. 
 **Live: https://amogh-code.github.io/foley/** (Chrome on a computer works best)
 
 Or run it locally: open `index.html` in Chrome (double-click it, or `open -a "Google Chrome" index.html`).
-Press **R** or the record button, or **Play the demo** to hear it without a mic.
+Tap the glasses (or press 1 to 5), press **Use your own noise** (or **R**) to record with the microphone, or **Crush a bottle** for a ready-made recording.
 
 ## How it works
 
@@ -66,6 +66,7 @@ node test/sculpture.test.js  # the clay, and how smooth hands are
 node test/cores.test.js      # repeat/freeze, tape-stop, limiter
 node test/music.test.js      # every note legal over two simulated hours
 node test/audio.test.js      # whole performances rendered and measured, four styles
+node test/glasses.test.js    # taps become a song, and the orange dot rings the glasses
 node test/camera.test.js video.y4m   # dist/foley.html with a video as the camera
 node test/mouse.test.js mic.wav      # dist/foley.html with a WAV as the microphone, mouse only
 node build.js                # bundle into dist/foley.html and docs/index.html (GitHub Pages)

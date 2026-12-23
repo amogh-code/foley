@@ -34,13 +34,13 @@
     const lo = 58, notes = []; const near = [...A.perf.h.playable]; for (let m = lo; m <= 90; m++) if (!near.includes(m) && A.perf.h.scale.includes(((m % 12) + 12) % 12)) near.push(m); live.bank.prewarm(near.concat(notes));
   }
   async function open() {
-    if (!song() || A.open) return; const S = app.S, live = S.live; A.open = true; $('airdj').hidden = false; document.body.classList.add('dj'); if (!A.fx) A.fx = new D.Ritual($('ad-stage'));
+    if (!song() || A.open) return; const S = app.S, live = S.live; A.open = true; $('airdj').hidden = false; document.body.classList.add('dj'); if (window.Amogh) Amogh.tuck(); if (!A.fx) A.fx = new D.Ritual($('ad-stage'));
     if (S.solo !== 'everything') app.setSolo('everything'); if (!live.playing) app.play(S.offset || 0); app.audio(); bind(); A.openedAt = performance.now() / 1000; A.soloSince = null; A.handAt = -9; A.shown = {}; A.hint = null; A.ptr = null; A.last = 0; wake();
     A.timer = setInterval(tick, 15); cancelAnimationFrame(A.raf); A.raf = requestAnimationFrame(frame); $('ad-stage').focus({ preventScroll: true });
     if (A.noCam !== true) cameraOn();
   }
   function close() {
-    if (!A.open) return; const live = app.S.live; if (A.take) stopTake(); A.open = false; clearInterval(A.timer); cancelAnimationFrame(A.raf); $('airdj').hidden = true; document.body.classList.remove('dj'); cameraOff();
+    if (!A.open) return; const live = app.S.live; if (A.take) stopTake(); A.open = false; clearInterval(A.timer); cancelAnimationFrame(A.raf); $('airdj').hidden = true; document.body.classList.remove('dj'); if (window.Amogh) Amogh.tuck(false); cameraOff();
     A.perf.reset(live.ctx.currentTime); live.end(); if (live.paused) live.resume(); if (live.hasStems) app.play(live.position()); $('airdj-open').focus({ preventScroll: true });
   }
   function tick() {
@@ -117,7 +117,7 @@
     for (const k of A.extra) { if (k === 'pause') A.engine.setPaused(!A.engine.paused, t); if (k === 'drop' && !A.engine.paused) { const V = A.fx.view; A.engine.events.push({ type: 'charge' }, { type: 'drop', mid: { x: (V.x0 + V.x1) / 2, y: 0.5 }, hands: [] }); } } A.extra.length = 0;
     A.perf.step(A.engine, now);
     const heard = now - (ctx.outputLatency || ctx.baseLatency || 0), pos = A.clock.songTime(heard);
-    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, t, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
+    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, t, take: !!A.take, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
     $('ad-progress').style.transform = `scaleX(${(pos / 15).toFixed(4)})`; if (A.take) { const s = Math.floor((performance.now() - A.take.t0) / 1000); if (s !== A.take.s) { A.take.s = s; $('ad-take').textContent = `Save take ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } }
   }
 

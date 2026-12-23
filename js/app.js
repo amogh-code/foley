@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const STEMS = ['kick', 'drums', 'bass', 'melody', 'atmosphere'];
   const ROW_NAMES = { kick: 'Kick', drums: 'Drums', bass: 'Bass', melody: 'Melody', atmosphere: 'Atmosphere' };
-  const ACCENT = '#ff9f0a';
+  const ACCENT = '#ffcd80'; // brass; the orange belongs to the dot
 
   let ctx = null;
   const S = { live: null, stemData: {}, trim: 0, raw: null, an: null, kit: null, song: null, mix: null, stems: {}, original: null, style: 'auto', variation: 0, solo: 'everything', src: null, startAt: 0, offset: 0, playing: false, gen: 0, slicesLit: new Float32Array(0), isDemo: false };
@@ -16,7 +16,7 @@
     if (ctx.state === 'suspended' && !S.live.paused) ctx.resume();
     return ctx;
   }
-  function show(id) { for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== id; }
+  function show(id) { for (const v of document.querySelectorAll('.view')) if (v.hidden !== (v.id !== id)) { v.hidden = v.id !== id; if (!v.hidden) scrollTo(0, 0); } }
   function err(msg) { const e = $('err'); e.textContent = msg; e.hidden = !msg; show('start'); }
 
   // ---------- recording (AudioWorklet PCM, ScriptProcessor fallback) ----------
@@ -27,7 +27,7 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
     } catch (e) {
-      err('Microphone access was blocked. Allow it in the address bar, or press Play the demo.');
+      err('Microphone access was blocked. Allow it in the address bar, or tap the glasses.');
       return;
     }
     stop();
@@ -141,12 +141,12 @@
     $('meta').innerHTML = '';
     const line = document.createElement('div');
     line.textContent = `${k} · ${song.bpm} BPM `;
-    const dim = document.createElement('span'); dim.className = 'dim'; dim.textContent = `· ${song.styleName} · ${song.prog.name}`;
+    const dim = document.createElement('span'); dim.className = 'dim'; dim.textContent = `· ${song.styleName}`;
     line.appendChild(dim);
     const small = document.createElement('small');
     const lufs = isFinite(rep.lufs) ? rep.lufs.toFixed(1) + ' LUFS' : '';
-    small.textContent = `Best of 24 arrangements, ${S.auditioned} auditioned (score ${Math.round(rep.combined)}) · ${S.an.slices.length} sounds found in ${S.an.ms} ms · playing ${ms} ms after you stopped · ${lufs}, peak ${rep.peakDb.toFixed(1)} dBFS` + (S.isDemo ? ' · demo recording' : '');
-    $('meta').append(line, small);
+    small.textContent = `Chords ${song.prog.name} · best of 24 arrangements, ${S.auditioned} auditioned (score ${Math.round(rep.combined)}) · ${S.an.slices.length} sounds found in ${S.an.ms} ms · playing ${ms} ms after you stopped · ${lufs}, peak ${rep.peakDb.toFixed(1)} dBFS` + (S.isDemo ? ' · demo recording' : '');
+    $('meta').append(line); $('facts').textContent = small.textContent;
   }
 
   // ---------- playback ----------
@@ -317,7 +317,8 @@
 
   // ---------- controls ----------
   $('rec').addEventListener('click', startRecording);
-  $('again').addEventListener('click', () => { stop(); show('start'); startRecording(); });
+  $('again').addEventListener('click', () => { stop(); show('start'); });
+  window.FoleyGlasses.init({ audio, sampleRate: SR, onDone: (x) => { S.isDemo = false; build(x); } });
   $('demo').addEventListener('click', () => { audio(); S.isDemo = true; build(FS.makeDemo(SR)); });
   $('play').addEventListener('click', () => (S.playing ? stop() : play(S.offset)));
   $('remix').addEventListener('click', () => { S.variation++; stop(); compose(); });
@@ -342,6 +343,9 @@
     if (e.key === ' ' && S.song && !$('song').hidden) { e.preventDefault(); S.playing ? stop() : play(S.offset); }
   });
   window.addEventListener('resize', () => { waveCache = null; });
+  // The song page has controls where the name sits, so there the name waits for the end of the page.
+  const credit = () => { if (window.Amogh && !document.body.classList.contains('dj')) Amogh.tuck(!$('song').hidden && innerHeight + scrollY < document.documentElement.scrollHeight - 60); };
+  window.addEventListener('scroll', credit, { passive: true }); setInterval(credit, 400);
   requestAnimationFrame(frame);
 
   // test hook for headless runs

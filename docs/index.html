@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Foley, built by Amogh Sai Krishnan</title>
+<title>Foley. Tap the glasses.</title>
 <meta name="author" content="Amogh Sai Krishnan">
 <style>
 :root {
@@ -12,52 +12,51 @@
   --dim: #86868b;
   --faint: #3a3a3c;
   --line: rgba(255, 255, 255, 0.14);
-  --accent: #ff9f0a;
+  --accent: #ffcd80;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: var(--bg); color: var(--fg); height: 100%; -webkit-font-smoothing: antialiased; }
 body { display: flex; flex-direction: column; min-height: 100vh; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: var(--fg); }
 
-header { display: flex; justify-content: space-between; align-items: baseline; padding: 28px 48px; border-bottom: 1px solid var(--line); }
-.mark { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
-.tag { font-size: 13px; color: var(--dim); letter-spacing: 0.01em; }
-
-main { flex: 1; display: flex; justify-content: center; padding: 0 48px; }
+main { flex: 1; display: flex; justify-content: center; padding: 0 clamp(16px, 4vw, 48px); }
 .view { width: 100%; max-width: 1040px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 0; }
 .view[hidden] { display: none; }
 
-h1 { font-size: 64px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; text-align: center; max-width: 880px; }
-.sub { margin-top: 20px; font-size: 21px; color: var(--dim); letter-spacing: -0.01em; text-align: center; }
-.rec { margin-top: 64px; width: 96px; height: 96px; border-radius: 50%; border: 1px solid var(--fg); display: grid; place-items: center; transition: transform 0.15s ease; }
-.rec span { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); }
-.rec:hover { transform: scale(1.04); }
-.rec:active { transform: scale(0.97); }
+/* One hairline weight for everything drawn, and for the sentence too. */
+h1 { font-size: clamp(44px, min(11vw, 17vh), 148px); font-weight: 200; letter-spacing: -0.05em; line-height: 1; text-align: center; }
+#start { max-width: 1160px; padding: 5vh 0 84px; justify-content: space-between; min-height: 100vh; min-height: 100dvh; }
+.glasses { position: relative; width: 100%; flex: 1; min-height: 150px; max-height: 460px; margin: 3vh 0 2vh; }
+.glasses canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.keys { position: absolute; inset: 0 0 34px; display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; align-items: end; }
+.keys button { width: min(100%, 140px); height: min(100%, 240px); touch-action: manipulation; border-radius: 8px; }
+.or { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .hint { margin-top: 28px; font-size: 14px; color: var(--dim); }
-.link { color: var(--fg); border-bottom: 1px solid var(--line); padding-bottom: 1px; }
-.link:hover { border-color: var(--fg); }
 .err { margin-top: 24px; color: var(--fg); font-size: 14px; max-width: 520px; text-align: center; }
 
 .count { font-size: 120px; font-weight: 200; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .live { margin-top: 24px; width: 100%; height: 140px; }
 
-#song { align-items: stretch; justify-content: flex-start; padding-top: 44px; }
-.meta { font-size: 34px; font-weight: 600; letter-spacing: -0.025em; }
-.meta .dim { color: var(--dim); font-weight: 400; }
-.meta small { display: block; font-size: 14px; font-weight: 400; color: var(--dim); letter-spacing: 0; margin-top: 10px; }
-.label { margin-top: 36px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
-.wave { margin-top: 10px; width: 100%; height: 88px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#song { align-items: stretch; justify-content: flex-start; padding: 44px 0 110px; }
+.meta { font-size: clamp(30px, 6vw, 64px); font-weight: 200; letter-spacing: -0.045em; line-height: 1.05; }
+.meta .dim { color: var(--dim); }
+.wave { margin-top: 32px; width: 100%; height: 88px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .timeline { margin-top: 28px; width: 100%; height: 232px; }
 
 .solo { margin-top: 24px; display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.solo button { flex: 1; padding: 14px 0; font-size: 14px; color: var(--dim); border-right: 1px solid var(--line); }
+.solo button { flex: 1 1 88px; padding: 14px 0; font-size: 14px; color: var(--dim); border-right: 1px solid var(--line); }
 .solo button:last-child { border-right: 0; }
 .solo button:hover { color: var(--fg); }
 .solo button.on { color: var(--accent); }
 .solo button:disabled { color: var(--faint); cursor: default; }
 .explain { margin-top: 14px; min-height: 20px; font-size: 14px; color: var(--dim); }
+
+.how { margin-top: 32px; font-size: 14px; color: var(--dim); }
+.how summary { cursor: pointer; width: max-content; padding: 8px 0; }
+.how summary:hover { color: var(--fg); }
+now-you-know { margin-top: 88px; font-size: clamp(20px, 2.6vw, 30px); font-weight: 200; letter-spacing: -0.025em; line-height: 1.25; }
+now-you-know h2 { font-size: clamp(40px, 7vw, 84px); font-weight: 200; letter-spacing: -0.05em; line-height: 1; margin-bottom: 28px; }
 
 .controls { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .btn { font-size: 14px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 6px; }
@@ -67,10 +66,6 @@ h1 { font-size: 64px; font-weight: 600; letter-spacing: -0.035em; line-height: 1
 .seg button { font-size: 14px; padding: 9px 14px; color: var(--dim); border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { color: var(--fg); background: #1c1c1e; }
-.by { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 24px; padding: 0 48px 28px; font-size: 13px; color: #9a9aa0; }
-.by a { color: var(--fg); text-underline-offset: 3px; }
-.by a:hover, .by a:focus-visible { color: var(--accent); }
-.foot { margin-top: 32px; font-size: 12px; color: var(--dim); }
 
 /* ---------- Air DJ entry ---------- */
 .air { margin-top: 26px; align-self: flex-start; display: flex; align-items: center; gap: 16px; padding: 10px 22px 10px 10px; border: 1px solid var(--line); border-radius: 999px; transition: border-color .2s ease, transform .15s ease; }
@@ -97,40 +92,33 @@ body.dj { overflow: hidden; }
 .ad-actions button.on { color: var(--accent); }
 #airdj.quiet .ad-top { opacity: 0; }
 #airdj.quiet .ad-top:focus-within { opacity: 1; }
-.ad-status { position: absolute; left: 32px; right: 32px; bottom: 40px; text-align: center; font-size: 15px; color: var(--fg); pointer-events: none; }
+.ad-status { position: absolute; left: 32px; right: 32px; bottom: 72px; text-align: center; font-size: 15px; color: var(--fg); pointer-events: none; }
 .ad-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.08); pointer-events: none; }
 .ad-line b { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
 .ad-line i { position: absolute; bottom: 0; width: 1px; height: 8px; background: rgba(255,255,255,.5); }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 640px) { .ad-top { padding: 14px 16px; } .ad-actions button { padding: 9px 11px; } }
+@media (max-width: 640px) { h1 { font-size: 23vw; line-height: 0.92; } .keys button { height: 100%; } .glasses { max-height: 52vh; } .ad-top { padding: 14px 16px; } .ad-actions button { padding: 9px 11px; } }
 @media (prefers-reduced-motion: reduce) { .air-ring::after { animation: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="mark">Foley</div>
-  <div class="tag">One sound. Fifteen seconds.</div>
-</header>
-
 <main>
   <section id="start" class="view">
-    <h1>Make a song out of any sound.</h1>
-    <p class="sub">Crush a bottle, tap a glass, say a word. Five seconds is enough.</p>
-    <button id="rec" class="rec" aria-label="Record five seconds"><span></span></button>
-    <div class="hint">Press <kbd>R</kbd> to record &nbsp;·&nbsp; <button id="demo" class="link">Play the demo</button></div>
+    <h1>Tap the glasses.</h1>
+    <div id="glasses" class="glasses"><canvas aria-hidden="true"></canvas><div class="keys"><button data-solid aria-label="Glass 1"></button><button data-solid aria-label="Glass 2"></button><button data-solid aria-label="Glass 3"></button><button data-solid aria-label="Glass 4"></button><button data-solid aria-label="Glass 5"></button></div></div>
+    <div class="or"><button id="rec" class="btn" data-touch>Use your own noise</button><button id="demo" class="btn" data-touch>Crush a bottle</button></div>
     <p id="err" class="err" hidden></p>
   </section>
 
   <section id="recording" class="view" hidden>
     <div class="count" id="count">5.0</div>
     <canvas id="live" class="live"></canvas>
-    <div class="hint">Recording. Press <kbd>R</kbd> to stop early.</div>
+    <div class="hint">Make a noise.</div>
   </section>
 
   <section id="song" class="view" hidden>
     <div class="meta" id="meta"></div>
-    <button id="airdj-open" class="air" title="Play it with your hands (H)"><span class="air-ring"><span></span></span><span class="air-txt">Play it with your hands<small>Uses your camera. The picture never leaves this computer.</small></span></button>
-    <div class="label">Your recording</div>
+    <button id="airdj-open" class="air" data-touch title="Play it with your hands (H)"><span class="air-ring"><span></span></span><span class="air-txt">Play it with your hands<small>The camera picture stays on this computer.</small></span></button>
     <canvas id="wave" class="wave"></canvas>
     <canvas id="timeline" class="timeline"></canvas>
 
@@ -143,11 +131,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       <button data-stem="atmosphere">Atmosphere</button>
       <button data-stem="everything" class="on">Everything</button>
     </div>
-    <p class="explain" id="explain"></p>
-
     <div class="controls">
-      <button id="play" class="btn">Pause</button>
-      <button id="remix" class="btn">Remix</button>
+      <button id="play" class="btn" data-touch>Pause</button>
+      <button id="remix" class="btn" data-touch>Remix</button>
       <div class="seg" id="styles">
         <button data-style="auto" class="on">Auto</button>
         <button data-style="lofi">Lo-fi</button>
@@ -155,13 +141,18 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         <button data-style="trap">Trap</button>
         <button data-style="cinematic">Cinematic</button>
       </div>
-      <button id="export" class="btn">Export WAV</button>
-      <button id="again" class="btn">Record again</button>
+      <button id="export" class="btn" data-touch>Export WAV</button>
+      <button id="again" class="btn" data-touch>Start over</button>
     </div>
-    <p class="foot" id="foot">Every sound you hear came from your recording.</p>
+    <details class="how"><summary>How this one was made</summary><p class="explain" id="explain"></p><p class="explain" id="facts"></p></details>
+
+    <now-you-know>
+      <p>Every sound here came from those five seconds.</p>
+      <p>The kick drum is your noise, pitched down.</p>
+      <p>Tell a friend: anything on the table is a band.</p>
+    </now-you-know>
   </section>
 </main>
-<footer class="by"><span>Built by Amogh Sai Krishnan</span><a href="https://amogh-code.github.io/">All my cool projects</a></footer>
 
 <section id="airdj" hidden aria-label="Air DJ">
   <canvas id="ad-stage" tabindex="0" aria-label="Play the song with your hands or the mouse"></canvas>
@@ -3481,7 +3472,7 @@ void main() {
 }`;
   const FRAG = `#version 300 es
 precision highp float; in vec3 N; in vec3 P; in vec2 q; in float D; out vec4 o; uniform float play, slice, dpr, energy, heat, dim; uniform vec4 touch[2];
-const vec3 HOT = vec3(1., .93, .81), GOLD = vec3(1., .78, .46), AMBER = vec3(1., .62, .04), EMBER = vec3(.55, .27, .02);
+const vec3 HOT = vec3(1., .93, .81), GOLD = vec3(1., .78, .46), AMBER = vec3(1., .69, .28), EMBER = vec3(.5, .31, .11);
 void main() {
   vec3 n = normalize(N), v = vec3(0., 0., 1.); float key = max(0., dot(n, normalize(vec3(-.5, -.75, .62)))), fill = max(0., dot(n, normalize(vec3(.8, .35, .3)))), rim = pow(1. - clamp(n.z, 0., 1.), 2.6), spec = pow(max(0., dot(n, normalize(vec3(-.32, -.5, 1.)))), 38.);
   float glow = 0.; for (int i = 0; i < 2; i++) { vec2 d = P.xy - touch[i].xy; glow += touch[i].w * exp(-dot(d, d) / touch[i].z); }
@@ -3601,7 +3592,7 @@ void main() {
   const smooth = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }, ease = (dt, tau) => 1 - Math.exp(-dt / tau);
   const expo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
   // one hue, from ember to white-hot
-  const HOT = '255,240,212', GOLD = '255,196,96', AMBER = '255,159,10', EMBER = '176,94,8';
+  const HOT = '255,240,212', GOLD = '255,196,96', AMBER = '255,176,72', EMBER = '170,112,44';
   const col = (c, a) => `rgba(${c},${a < 0 ? 0 : a > 1 ? 1 : a.toFixed(3)})`;
   const MAXP = 1200;
 
@@ -3763,8 +3754,8 @@ void main() {
       const sh = g.createRadialGradient(B.cx.x, B.cy.x, B.R.x * 0.6, B.cx.x, B.cy.x, B.R.x * 2.1); sh.addColorStop(0, `rgba(0,0,0,${0.55 * B.dim})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H); B.draw(g, W, H, d, { songPos: s.songPos || 0, energy: this.look, paused: s.paused }, this.hq ? 1 : 0.6); this.front(g, s, vis);
       g.globalCompositeOperation = 'lighter'; g.drawImage(this.light, 0, 0); const levels = 3; let src = this.light;
       for (let i = 0; i < levels; i++) { const b = this.b[i]; b.g.globalCompositeOperation = 'copy'; b.g.imageSmoothingQuality = 'medium'; b.g.drawImage(src, 0, 0, b.c.width, b.c.height); if (!i && B.gl) { b.g.globalCompositeOperation = 'lighter'; b.g.globalAlpha = 0.3; b.g.drawImage(B.c, 0, 0, b.c.width, b.c.height); b.g.globalAlpha = 1; } src = b.c; } g.imageSmoothingQuality = 'high'; for (let i = 0; i < levels; i++) { g.globalAlpha = [0.5, 0.5, 0.35 + 0.2 * this.soft][i]; g.drawImage(this.b[i].c, 0, 0, W, H); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-      // the credit is part of the picture, so saved takes carry it
-      g.font = `500 ${13 * d}px Inter, -apple-system, 'Helvetica Neue', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText('Built by Amogh Sai Krishnan', 32 * d, H - 26 * d);
+      // the name is part of the picture, so saved takes carry it; the dot on the page is not in the video, so a take draws one under it
+      g.font = `600 ${13 * d}px -apple-system, 'Helvetica Neue', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.86)'; g.fillText('Built by Amogh Sai Krishnan', 54 * d, H - 31 * d); if (s.take) { g.fillStyle = '#FF5A1F'; g.beginPath(); g.arc(31 * d, H - 31 * d, 13 * d, 0, TAU); g.fill(); }
     }
   }
   FS.airdj = Object.assign(FS.airdj || {}, { Ritual });
@@ -3808,13 +3799,13 @@ void main() {
     const lo = 58, notes = []; const near = [...A.perf.h.playable]; for (let m = lo; m <= 90; m++) if (!near.includes(m) && A.perf.h.scale.includes(((m % 12) + 12) % 12)) near.push(m); live.bank.prewarm(near.concat(notes));
   }
   async function open() {
-    if (!song() || A.open) return; const S = app.S, live = S.live; A.open = true; $('airdj').hidden = false; document.body.classList.add('dj'); if (!A.fx) A.fx = new D.Ritual($('ad-stage'));
+    if (!song() || A.open) return; const S = app.S, live = S.live; A.open = true; $('airdj').hidden = false; document.body.classList.add('dj'); if (window.Amogh) Amogh.tuck(); if (!A.fx) A.fx = new D.Ritual($('ad-stage'));
     if (S.solo !== 'everything') app.setSolo('everything'); if (!live.playing) app.play(S.offset || 0); app.audio(); bind(); A.openedAt = performance.now() / 1000; A.soloSince = null; A.handAt = -9; A.shown = {}; A.hint = null; A.ptr = null; A.last = 0; wake();
     A.timer = setInterval(tick, 15); cancelAnimationFrame(A.raf); A.raf = requestAnimationFrame(frame); $('ad-stage').focus({ preventScroll: true });
     if (A.noCam !== true) cameraOn();
   }
   function close() {
-    if (!A.open) return; const live = app.S.live; if (A.take) stopTake(); A.open = false; clearInterval(A.timer); cancelAnimationFrame(A.raf); $('airdj').hidden = true; document.body.classList.remove('dj'); cameraOff();
+    if (!A.open) return; const live = app.S.live; if (A.take) stopTake(); A.open = false; clearInterval(A.timer); cancelAnimationFrame(A.raf); $('airdj').hidden = true; document.body.classList.remove('dj'); if (window.Amogh) Amogh.tuck(false); cameraOff();
     A.perf.reset(live.ctx.currentTime); live.end(); if (live.paused) live.resume(); if (live.hasStems) app.play(live.position()); $('airdj-open').focus({ preventScroll: true });
   }
   function tick() {
@@ -3891,11 +3882,72 @@ void main() {
     for (const k of A.extra) { if (k === 'pause') A.engine.setPaused(!A.engine.paused, t); if (k === 'drop' && !A.engine.paused) { const V = A.fx.view; A.engine.events.push({ type: 'charge' }, { type: 'drop', mid: { x: (V.x0 + V.x1) / 2, y: 0.5 }, hands: [] }); } } A.extra.length = 0;
     A.perf.step(A.engine, now);
     const heard = now - (ctx.outputLatency || ctx.baseLatency || 0), pos = A.clock.songTime(heard);
-    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, t, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
+    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, t, take: !!A.take, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
     $('ad-progress').style.transform = `scaleX(${(pos / 15).toFixed(4)})`; if (A.take) { const s = Math.floor((performance.now() - A.take.t0) / 1000); if (s !== A.take.s) { A.take.s = s; $('ad-take').textContent = `Save take ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } }
   }
 
   window.FoleyAirDJ = { init, open, close, warm, state: A };
+})();
+
+</script>
+<script>
+// The first screen: five glasses of water on a line. Tap them for five seconds and those taps are the recording.
+// What you hear while tapping and what the song is made from are the same samples. The orange dot can ring them too.
+(function () {
+  'use strict';
+  const FS = window.FS, LEVEL = [0.8, 0.62, 0.48, 0.32, 0.16], NOTE = [587.33, 698.46, 783.99, 880, 1046.5], LONG = 5, TAU = Math.PI * 2;
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // A struck glass: its first ringing modes, each beating a little because no glass is perfectly round, and the click of the spoon.
+  function strike(i, sr) {
+    const f = NOTE[i], n = Math.round(sr * 1.5), x = new Float32Array(n), r = FS.mulberry32(40 + i);
+    for (const [ratio, amp, tau] of [[1, 0.5, 0.42], [2.32, 0.2, 0.2], [4.25, 0.12, 0.09], [6.63, 0.07, 0.045]]) { const w = (TAU * f * ratio) / sr, b = (TAU * (1.2 + ratio)) / sr, p = r() * TAU; if (f * ratio > sr * 0.45) continue; for (let k = 0; k < n; k++) x[k] += amp * Math.exp(-k / sr / tau) * Math.sin(w * k) * (0.85 + 0.15 * Math.cos(b * k + p)); }
+    for (let k = 0; k < sr * 0.012; k++) x[k] += (r() * 2 - 1) * 0.5 * Math.exp(-k / sr / 0.0018); const fade = Math.round(sr * 0.08); for (let k = 0; k < fade; k++) x[n - 1 - k] *= k / fade; return x;
+  }
+
+  function init({ audio, sampleRate: sr, onDone }) {
+    const box = document.getElementById('glasses'), c = box.querySelector('canvas'), g = c.getContext('2d'), keys = [...box.querySelectorAll('button')], G = LEVEL.map((level) => ({ level, tilt: 0, v: 0, ring: 0, wave: 0, wv: 0 })), sounds = [], bufs = [];
+    let taps = [], from = null, last = 0, idleAt = 1.4, W = 0, H = 0, dpr = 1, tape = null;
+    const sound = (i) => sounds[i] || (sounds[i] = strike(i, sr));
+    function tap(i, vel = 1, side = 1) {
+      if (!open()) return; const ac = audio(), now = performance.now() / 1000, q = G[i]; if (from == null) { from = now; taps = []; tape = new Float32Array(LONG * sr); }
+      if (!bufs[i] || bufs[i].ctx !== ac) { const b = ac.createBuffer(1, sound(i).length, sr); b.copyToChannel(sound(i), 0); bufs[i] = { ctx: ac, b }; }
+      const s = ac.createBufferSource(), a = ac.createGain(); s.buffer = bufs[i].b; a.gain.value = 0.55 * vel; s.connect(a); a.connect(ac.destination); s.start();
+      const at = Math.round((now - from) * sr), x = sound(i); for (let k = 0; k < x.length && at + k < tape.length; k++) tape[at + k] += x[k] * vel * 0.6; taps.push(now - from);
+      q.v += side * 2.6 * vel; q.ring = 1; q.wv += 9 * vel;
+    }
+    const open = () => box.offsetParent !== null;
+    function reset() { from = null; tape = null; taps = []; }
+    function draw(ts) {
+      requestAnimationFrame(draw); if (!open()) { if (from != null) reset(); last = 0; return; } const t = performance.now() / 1000, dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts;
+      const r = c.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } W = r.width; H = r.height; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round';
+      const base = H - 34, gw = Math.min(W / 6.2, 132), gh = Math.min(base - 24, gw * (W < 600 ? 3.4 : 1.75)), step = W / 5; if (from == null && !reduced && t > idleAt) { const q = G[Math.floor(Math.random() * 5)]; q.wv += 3; q.ring = 0.35; idleAt = t + 1.6; }
+      G.forEach((q, i) => {
+        for (let n = 0; n < 4; n++) { const s = dt / 4; q.v += (-q.tilt * 190 - q.v * 5.5) * s; q.tilt += q.v * s; q.wv += (-q.wave * 260 - q.wv * 3.4) * s; q.wave += q.wv * s; } q.ring *= Math.exp(-dt * 2.6);
+        const x = step * (i + 0.5), top = gw / 2, bot = gw * 0.36, tilt = reduced ? 0 : Math.max(-0.16, Math.min(0.16, q.tilt)), pivot = tilt > 0 ? bot : -bot, buzz = reduced ? 0 : q.ring * 1.6 * Math.sin(t * 90);
+        g.save(); g.translate(x + pivot, base); g.rotate(tilt); g.translate(-pivot, 0); const at = (k) => bot + (top - bot) * k, white = (a) => `rgba(245,245,247,${a})`;
+        // water, level with the world while the glass leans
+        const ly = q.level, half = at(ly) - 5, sl = -Math.tan(tilt) * half; g.beginPath(); for (let k = 0; k <= 24; k++) { const u = k / 12 - 1, y = -gh * ly + sl * u + q.wave * 9 * Math.cos(u * Math.PI * 1.5) * (1 - 0.3 * u * u); k ? g.lineTo(u * half, y) : g.moveTo(u * half, y); } g.strokeStyle = `rgba(255,205,128,${0.75 + 0.25 * q.ring})`; g.lineWidth = 1.4; g.stroke();
+        g.lineTo(bot - 5, -7); g.lineTo(-bot + 5, -7); g.closePath(); g.fillStyle = `rgba(255,205,128,${0.07 + 0.3 * q.ring})`; g.fill();
+        for (let k = 1; k * 9 < gh * ly - 8; k++) { const y = -7 - k * 9 + 4, hw = at(-y / gh) - 7; g.strokeStyle = `rgba(255,205,128,${0.13 + 0.4 * q.ring})`; g.lineWidth = 0.7; g.beginPath(); g.moveTo(-hw, y); g.quadraticCurveTo(0, y + 4 + q.wave * 5, hw, y); g.stroke(); }
+        g.strokeStyle = white(0.9); g.lineWidth = 1.3; g.beginPath(); g.moveTo(-top - buzz, -gh); g.lineTo(-bot, -4); g.quadraticCurveTo(-bot, 0, -bot + 5, 0); g.lineTo(bot - 5, 0); g.quadraticCurveTo(bot, 0, bot, -4); g.lineTo(top + buzz, -gh); g.stroke(); g.beginPath(); g.ellipse(0, -gh, top + buzz, 5 - buzz * 0.5, 0, 0, TAU); g.stroke();
+        g.strokeStyle = white(0.28); g.lineWidth = 1; g.beginPath(); g.moveTo(top - 12, -gh + 20); g.lineTo(at(0.42) - 10, -gh * 0.42); g.stroke(); g.restore();
+        if (q.ring > 0.03) for (let k = 0; k < 3; k++) { const u = (1 - q.ring) * 1.2 + k * 0.16; g.strokeStyle = white(q.ring * q.ring * 0.4 * (1 - k * 0.25)); g.lineWidth = 1; g.beginPath(); g.ellipse(x, base - gh, top * (1.15 + u), 5 + 26 * u, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); }
+      });
+      // the table is the tape: what you tapped is drawn into it as it is recorded
+      g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, base + 0.5); g.lineTo(W, base + 0.5); g.stroke();
+      if (from != null) {
+        const u = Math.min(1, (t - from) / LONG), n = Math.floor(W * u), per = tape.length / W; g.strokeStyle = '#ffcd80'; g.beginPath(); for (let k = 0; k < n; k += 2) { let m = 0; for (let j = Math.floor(k * per), e = j + per * 2; j < e; j += 9) m = Math.max(m, Math.abs(tape[j] || 0)); g.moveTo(k + 0.5, base + 15 - m * 13); g.lineTo(k + 0.5, base + 16 + m * 13); } g.stroke(); g.fillStyle = '#f5f5f7'; g.fillRect(n, base + 1, 1, 30);
+        if (u >= 1) { const x = tape; reset(); onDone(x); }
+      }
+    }
+    keys.forEach((b, i) => {
+      b.addEventListener('pointerdown', (e) => { const r = b.getBoundingClientRect(); tap(i, 1, e.clientX < r.left + r.width / 2 ? 1 : -1); }); b.addEventListener('click', (e) => { if (e.detail === 0) tap(i); });
+      b.addEventListener('amogh:hit', (e) => tap(i, Math.min(1, 0.35 + e.detail.speed / 1600), e.detail.x < b.getBoundingClientRect().left + b.offsetWidth / 2 ? 1 : -1));
+    });
+    window.addEventListener('keydown', (e) => { const i = '12345'.indexOf(e.key); if (i >= 0 && e.key && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && open()) tap(i); });
+    requestAnimationFrame(draw); return { tap };
+  }
+  window.FoleyGlasses = { init };
 })();
 
 </script>
@@ -3908,7 +3960,7 @@ void main() {
   const $ = (id) => document.getElementById(id);
   const STEMS = ['kick', 'drums', 'bass', 'melody', 'atmosphere'];
   const ROW_NAMES = { kick: 'Kick', drums: 'Drums', bass: 'Bass', melody: 'Melody', atmosphere: 'Atmosphere' };
-  const ACCENT = '#ff9f0a';
+  const ACCENT = '#ffcd80'; // brass; the orange belongs to the dot
 
   let ctx = null;
   const S = { live: null, stemData: {}, trim: 0, raw: null, an: null, kit: null, song: null, mix: null, stems: {}, original: null, style: 'auto', variation: 0, solo: 'everything', src: null, startAt: 0, offset: 0, playing: false, gen: 0, slicesLit: new Float32Array(0), isDemo: false };
@@ -3918,7 +3970,7 @@ void main() {
     if (ctx.state === 'suspended' && !S.live.paused) ctx.resume();
     return ctx;
   }
-  function show(id) { for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== id; }
+  function show(id) { for (const v of document.querySelectorAll('.view')) if (v.hidden !== (v.id !== id)) { v.hidden = v.id !== id; if (!v.hidden) scrollTo(0, 0); } }
   function err(msg) { const e = $('err'); e.textContent = msg; e.hidden = !msg; show('start'); }
 
   // ---------- recording (AudioWorklet PCM, ScriptProcessor fallback) ----------
@@ -3929,7 +3981,7 @@ void main() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
     } catch (e) {
-      err('Microphone access was blocked. Allow it in the address bar, or press Play the demo.');
+      err('Microphone access was blocked. Allow it in the address bar, or tap the glasses.');
       return;
     }
     stop();
@@ -4043,12 +4095,12 @@ void main() {
     $('meta').innerHTML = '';
     const line = document.createElement('div');
     line.textContent = `${k} · ${song.bpm} BPM `;
-    const dim = document.createElement('span'); dim.className = 'dim'; dim.textContent = `· ${song.styleName} · ${song.prog.name}`;
+    const dim = document.createElement('span'); dim.className = 'dim'; dim.textContent = `· ${song.styleName}`;
     line.appendChild(dim);
     const small = document.createElement('small');
     const lufs = isFinite(rep.lufs) ? rep.lufs.toFixed(1) + ' LUFS' : '';
-    small.textContent = `Best of 24 arrangements, ${S.auditioned} auditioned (score ${Math.round(rep.combined)}) · ${S.an.slices.length} sounds found in ${S.an.ms} ms · playing ${ms} ms after you stopped · ${lufs}, peak ${rep.peakDb.toFixed(1)} dBFS` + (S.isDemo ? ' · demo recording' : '');
-    $('meta').append(line, small);
+    small.textContent = `Chords ${song.prog.name} · best of 24 arrangements, ${S.auditioned} auditioned (score ${Math.round(rep.combined)}) · ${S.an.slices.length} sounds found in ${S.an.ms} ms · playing ${ms} ms after you stopped · ${lufs}, peak ${rep.peakDb.toFixed(1)} dBFS` + (S.isDemo ? ' · demo recording' : '');
+    $('meta').append(line); $('facts').textContent = small.textContent;
   }
 
   // ---------- playback ----------
@@ -4219,7 +4271,8 @@ void main() {
 
   // ---------- controls ----------
   $('rec').addEventListener('click', startRecording);
-  $('again').addEventListener('click', () => { stop(); show('start'); startRecording(); });
+  $('again').addEventListener('click', () => { stop(); show('start'); });
+  window.FoleyGlasses.init({ audio, sampleRate: SR, onDone: (x) => { S.isDemo = false; build(x); } });
   $('demo').addEventListener('click', () => { audio(); S.isDemo = true; build(FS.makeDemo(SR)); });
   $('play').addEventListener('click', () => (S.playing ? stop() : play(S.offset)));
   $('remix').addEventListener('click', () => { S.variation++; stop(); compose(); });
@@ -4244,11 +4297,252 @@ void main() {
     if (e.key === ' ' && S.song && !$('song').hidden) { e.preventDefault(); S.playing ? stop() : play(S.offset); }
   });
   window.addEventListener('resize', () => { waveCache = null; });
+  // The song page has controls where the name sits, so there the name waits for the end of the page.
+  const credit = () => { if (window.Amogh && !document.body.classList.contains('dj')) Amogh.tuck(!$('song').hidden && innerHeight + scrollY < document.documentElement.scrollHeight - 60); };
+  window.addEventListener('scroll', credit, { passive: true }); setInterval(credit, 400);
   requestAnimationFrame(frame);
 
   // test hook for headless runs
   window.__foley = { S, build, compose, play, stop, setSolo };
   if (window.FoleyAirDJ) window.FoleyAirDJ.init({ S, play, setSolo, audio, stemsReady: () => STEMS.every((k) => S.stems[k]), stemData: () => S.stemData });
+})();
+
+</script>
+<script>
+/*
+  The marks every project by Amogh Sai Krishnan shares.
+  Add this one line to a page and the dot, the credit and the ending are done:
+
+    <script src="https://amogh-code.github.io/signature.js" defer><\/script>
+
+  Optional attributes on that script tag:
+    data-ink="light | dark"     text colour, when the automatic choice is wrong
+    data-corner="right"         only if real controls already live in the bottom left
+    data-credit="off"           only the dot, when the page already shows the credit
+
+  In the page:
+    <now-you-know><p>One.</p><p>Two.</p><p>Three.</p></now-you-know>   the ending
+    data-solid                  the dot bounces off this element, which gets an "amogh:hit" event
+    data-touch                  the element squashes when pressed and springs back
+    data-busy                   put this on a picture or canvas that ignores the pointer, so the credit gets a plate over it
+
+  From code: Amogh.tuck(true) leaves only the dot (during play), Amogh.spring({...}) moves anything with weight.
+*/
+(function () {
+  if (window.Amogh) return;
+
+  const ORANGE = '#FF5A1F', HOME = 'https://amogh-code.github.io/';
+  const R = 13, EDGE = 18, GRAVITY = 2400, BOUNCE = 0.74, FASTEST = 2600;
+  const opts = (document.currentScript && document.currentScript.dataset) || {};
+  const right = opts.corner === 'right';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------- weight and spring, for anything a project wants to move ----------
+
+  // Amogh.spring({ from, to, onUpdate, onDone, stiffness, damping }) returns { to(value), stop() }.
+  function spring({ from = 0, to = 1, onUpdate, onDone, stiffness = 210, damping = 15 }) {
+    let x = from, v = 0, goal = to, last = 0, id = 0;
+    function step(now) {
+      const dt = Math.min(0.032, last ? (now - last) / 1000 : 0.016); last = now;
+      for (let i = 0; i < 4; i++) { v += ((goal - x) * stiffness - v * damping) * dt / 4; x += v * dt / 4; }
+      const size = Math.max(1e-3, Math.abs(goal - from));
+      if (calm.matches || (Math.abs(goal - x) < size / 1000 && Math.abs(v) < size / 100)) { x = goal; v = 0; id = last = 0; onUpdate(x); if (onDone) onDone(); return; }
+      onUpdate(x); id = requestAnimationFrame(step);
+    }
+    const run = () => { if (!id) id = requestAnimationFrame(step); };
+    run();
+    return { to(value) { from = x; goal = value; run(); }, stop() { cancelAnimationFrame(id); id = last = 0; } };
+  }
+
+  // The same spring as a CSS easing: var(--amogh-spring), over var(--amogh-spring-time).
+  function easing() {
+    const out = []; let x = 0, v = 0;
+    for (let i = 0; i <= 40; i++) { out.push(x.toFixed(3)); for (let k = 0; k < 20; k++) { v += ((1 - x) * 210 - v * 15) * 0.0008; x += v * 0.0008; } }
+    out[40] = '1';
+    return `linear(${out.join(',')})`;
+  }
+
+  const css = document.createElement('style');
+  css.textContent = `
+    :root{--amogh-orange:${ORANGE};--amogh-spring:cubic-bezier(.34,1.56,.64,1);--amogh-spring-time:.64s}
+    @supports (transition-timing-function:linear(0,1)){:root{--amogh-spring:${easing()}}}
+    :where([data-touch]){transition:scale var(--amogh-spring-time) var(--amogh-spring);touch-action:manipulation}
+    :where([data-touch]:active){scale:.92;transition-duration:.07s;transition-timing-function:ease-out}
+    :where(now-you-know){display:block}
+    now-you-know>p{position:relative;padding-left:1.4em;margin:.7em 0 0}
+    now-you-know>p::before{content:"";position:absolute;left:0;top:.42em;width:.62em;height:.62em;border-radius:50%;background:${ORANGE};scale:var(--dot,1);transition:scale var(--amogh-spring-time) var(--amogh-spring)}
+    now-you-know.wait>p{--dot:0}
+    now-you-know>p:nth-of-type(2)::before{transition-delay:.12s}
+    now-you-know>p:nth-of-type(3)::before{transition-delay:.24s}
+    @media (prefers-reduced-motion:reduce){:where([data-touch]),now-you-know>p::before{transition:none}}`;
+  document.head.prepend(css);
+
+  // ---------- the ending ----------
+
+  customElements.define('now-you-know', class extends HTMLElement {
+    connectedCallback() {
+      if (this.ready) return; this.ready = true;
+      if (!this.querySelector('h1,h2,h3')) { const h = document.createElement('h2'); h.textContent = 'Now you know:'; this.prepend(h); }
+      if (calm.matches || !('IntersectionObserver' in window)) return;
+      this.classList.add('wait');
+      const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { this.classList.remove('wait'); io.disconnect(); } }, { threshold: 0.35 });
+      io.observe(this);
+    }
+  });
+
+  // ---------- the dot and the credit ----------
+
+  const host = document.createElement('div');
+  host.id = 'amogh-signature';
+  host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:block';
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>
+    *{box-sizing:border-box;margin:0}
+    .spot,.dot,.credit{position:absolute}
+    .spot{width:${R * 2}px;height:${R * 2}px;${right ? 'right' : 'left'}:calc(${EDGE}px + env(safe-area-inset-${right ? 'right' : 'left'}, 0px));bottom:calc(${EDGE}px + env(safe-area-inset-bottom, 0px));border-radius:50%;border:1.5px dashed var(--ink);opacity:0}
+    .away .spot{opacity:.5}
+    .dot{left:0;top:0;width:${R * 2}px;height:${R * 2}px;padding:0;border:0;border-radius:50%;background:${ORANGE};cursor:grab;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;will-change:transform}
+    .dot::before{content:"";position:absolute;inset:-9px;border-radius:50%}
+    .dot:active{cursor:grabbing}
+    .ring .dot{box-shadow:0 0 0 2px var(--ink)}
+    .credit{${right ? 'right' : 'left'}:calc(${EDGE + R * 2 + 10}px + env(safe-area-inset-${right ? 'right' : 'left'}, 0px));bottom:calc(${EDGE + R}px + env(safe-area-inset-bottom, 0px));transform:translateY(50%);text-align:${right ? 'right' : 'left'};font:600 13px/1.3 AmoghSign,system-ui,sans-serif;color:var(--ink);white-space:nowrap;pointer-events:auto;transition:opacity .18s,visibility .18s}
+    .plate .credit{background:var(--paper);padding:5px 10px;border-radius:9px;margin-${right ? 'right' : 'left'}:-4px}
+    .credit a{color:inherit;text-underline-offset:.18em}
+    .tucked .credit:not(:focus-within){opacity:0;visibility:hidden}
+    .tucked.peek .credit{opacity:1;visibility:visible}
+    :focus{outline:none}
+    :focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+    .dot:focus-visible{border-radius:50%}
+    @media print{:host{display:none!important}}
+  </style><div class="box"><i class="spot"></i>${opts.credit === 'off' ? '' : `<div class="credit">Built by Amogh Sai Krishnan<br><a href="${HOME}" target="_top">All my cool projects</a></div>`}<button class="dot" type="button" aria-label="Throw the orange dot"></button></div>`;
+  const box = root.querySelector('.box'), dot = root.querySelector('.dot'), spot = root.querySelector('.spot'), credit = root.querySelector('.credit');
+
+  // Reads what is behind the credit, so the text can always be read.
+  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  function rgba(colour) {
+    probe.canvas.width = 1; probe.fillStyle = 'rgba(0,0,0,0)'; probe.fillStyle = colour; probe.fillRect(0, 0, 1, 1);
+    const d = probe.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255];
+  }
+  const light = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  function look() {
+    const y = innerHeight - EDGE - R; let busy = false, paper = null;
+    for (const far of [R, 60, 180]) {
+      const x = clamp(right ? innerWidth - EDGE - far : EDGE + far, 0, innerWidth - 1); let found = null;
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (el === host) continue;
+        const s = getComputedStyle(el);
+        if (el.hasAttribute('data-busy') || /^(canvas|video|img|iframe|image|path|text|picture)$/i.test(el.tagName) || (s.backgroundImage !== 'none' && el !== document.documentElement)) busy = true;
+        const c = rgba(s.backgroundColor);
+        if (c[3] > 0.6) { found = c; break; }
+      }
+      if (paper && found && String(paper) !== String(found)) busy = true;
+      paper = paper || found;
+    }
+    // A page colour set on body or html fills the window even where neither element reaches.
+    for (const el of [document.documentElement, document.body]) { const c = rgba(getComputedStyle(el).backgroundColor); if (!paper && c[3] > 0.6) paper = c; }
+    if (!paper) paper = getComputedStyle(document.documentElement).colorScheme === 'dark' ? [18, 18, 18, 1] : [255, 255, 255, 1];
+    const l = light(paper), ink = opts.ink === 'light' ? '#fff' : opts.ink === 'dark' ? '#000' : l > 0.18 ? '#000' : '#fff';
+    const orange = light(rgba(ORANGE)), ratio = (Math.max(l, orange) + 0.05) / (Math.min(l, orange) + 0.05);
+    box.style.setProperty('--ink', ink);
+    box.style.setProperty('--paper', opts.ink ? (ink === '#fff' ? '#000' : '#fff') : `rgb(${paper.slice(0, 3)})`);
+    box.classList.toggle('plate', busy);
+    box.classList.toggle('ring', !busy && ratio < 1.9);
+  }
+
+  // The dot has weight: it swings behind your hand, squashes when it lands, and finds its way home.
+  let x = 0, y = 0, vx = 0, vy = 0, state = 'home', last = 0, still = 0, age = 0, trip = null, hand = null, solids = [];
+  let squash = 0, vs = 0, angle = 0;
+  const home = () => { const b = spot.getBoundingClientRect(); return { x: b.left + R, y: b.top + R }; };
+  function paint() {
+    const speed = Math.hypot(vx, vy), run = state === 'home' ? 0 : clamp(speed / 9000, 0, 0.22), q = clamp(squash, -0.35, 0.35);
+    const a = Math.abs(q) > run ? angle : Math.atan2(vy, vx), k = Math.abs(q) > run ? -q : run;
+    dot.style.transform = `translate(${x - R}px,${y - R}px) rotate(${a}rad) scale(${1 + k},${1 - k}) rotate(${-a}rad)`;
+  }
+  function settle() { const h = home(); x = h.x; y = h.y; vx = vy = 0; state = 'home'; box.classList.remove('away'); paint(); }
+  function wake() { box.classList.add('away'); if (!last) { last = performance.now(); requestAnimationFrame(step); } }
+  function release(a, b) { vx = clamp(a, -FASTEST, FASTEST); vy = clamp(b, -FASTEST, FASTEST); state = 'free'; still = age = 0; solids = [...document.querySelectorAll('[data-solid]')]; wake(); }
+  function hit(nx, ny, speed, el) {
+    angle = Math.atan2(ny, nx); vs += clamp(speed / 90, 0, 14);
+    if (speed > 200) (el || document).dispatchEvent(new CustomEvent('amogh:hit', { bubbles: true, detail: { x: x - nx * R, y: y - ny * R, speed } }));
+  }
+  function wall(nx, ny, depth, el) {
+    x += nx * depth; y += ny * depth;
+    const into = vx * nx + vy * ny;
+    if (into < 0) { const k = into < -80 ? 1 + BOUNCE : 1; vx -= k * into * nx; vy -= k * into * ny; if (into < -80) hit(nx, ny, -into, el); }
+    return ny < -0.7;
+  }
+  function against(el) {
+    const b = el.getBoundingClientRect(); if (!b.width) return false;
+    const cx = clamp(x, b.left, b.right), cy = clamp(y, b.top, b.bottom), dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+    if (d >= R) return false;
+    if (d > 1e-6) return wall(dx / d, dy / d, R - d, el);
+    const side = [[x - b.left, -1, 0], [b.right - x, 1, 0], [y - b.top, 0, -1], [b.bottom - y, 0, 1]].sort((p, q) => p[0] - q[0])[0];
+    return wall(side[1], side[2], side[0] + R, el);
+  }
+  function step(now) {
+    const dt = clamp((now - last) / 1000, 0.001, 0.033); last = now;
+    if (state === 'held') {
+      for (let i = 0; i < 4; i++) { const h = dt / 4; vx += ((hand.x - x) * 900 - vx * 34) * h; vy += ((hand.y - y) * 900 - vy * 34) * h; x += vx * h; y += vy * h; }
+    } else if (state === 'free') {
+      let down = false; age += dt;
+      for (let i = 0; i < 6; i++) {
+        const h = dt / 6; vy += GRAVITY * h; x += vx * h; y += vy * h;
+        if (x < R) wall(1, 0, R - x); if (x > innerWidth - R) wall(-1, 0, x - innerWidth + R);
+        if (y > innerHeight - R && wall(0, -1, y - innerHeight + R)) down = true;
+        for (const el of solids) if (against(el)) down = true;
+      }
+      if (down) vx *= Math.exp(-dt * 1.1);
+      still = down && Math.hypot(vx, vy) < 50 ? still + dt : 0;
+      if (still > 0.9 || age > 7) { trip = { x, y, t: 0 }; state = 'trip'; }
+    } else if (state === 'trip') {
+      const h = home(), k = trip.t = Math.min(1, trip.t + dt / 0.7), e = k * k * (3 - 2 * k);
+      x = trip.x + (h.x - trip.x) * e; y = trip.y + (h.y - trip.y) * e - Math.sin(k * Math.PI) * 70; vx = vy = 0;
+      if (k === 1) { settle(); angle = Math.PI / 2; vs += 7; state = 'landed'; }
+    }
+    for (let i = 0; i < 4; i++) { vs += (-squash * 620 - vs * 17) * dt / 4; squash += vs * dt / 4; }
+    if (state === 'landed' && Math.abs(squash) < 0.004 && Math.abs(vs) < 0.05) { squash = vs = 0; settle(); last = 0; return; }
+    paint(); requestAnimationFrame(step);
+  }
+  const hop = () => { if (!calm.matches) release((right ? -1 : 1) * (240 + Math.random() * 380), -(760 + Math.random() * 380)); };
+
+  let moved = 0;
+  dot.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); dot.setPointerCapture(e.pointerId);
+    hand = { x: e.clientX, y: e.clientY }; moved = 0; state = 'held'; wake();
+  });
+  dot.addEventListener('pointermove', e => { if (state === 'held') { moved += Math.hypot(e.clientX - hand.x, e.clientY - hand.y); hand = { x: e.clientX, y: e.clientY }; } });
+  const drop = () => { if (state !== 'held') return; if (calm.matches) { settle(); state = 'landed'; } else if (moved < 5) hop(); else release(vx, vy); };
+  dot.addEventListener('pointerup', drop); dot.addEventListener('pointercancel', drop);
+  dot.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (state === 'home') hop(); } });
+  dot.addEventListener('pointerenter', () => box.classList.add('peek'));
+  box.addEventListener('pointerleave', () => box.classList.remove('peek'));
+  if (credit) credit.addEventListener('pointerleave', () => box.classList.remove('peek'));
+
+  // On a page that scrolls, the credit shows at the top and the end, and stays out of the way between.
+  let tucked = false;
+  function tuck() {
+    const s = document.scrollingElement || document.documentElement, room = s.scrollHeight - innerHeight;
+    const was = box.classList.contains('tucked'), now = tucked || (room > 160 && s.scrollTop > 60 && s.scrollTop < room - 60);
+    box.classList.toggle('tucked', now); if (was && !now) look();
+  }
+
+  function start() {
+    document.body.append(host);
+    if (!document.querySelector('link[rel~="icon"]')) {
+      const l = document.createElement('link'); l.rel = 'icon';
+      l.href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${ORANGE}"/></svg>`);
+      document.head.append(l);
+    }
+    try { const f = new FontFace('AmoghSign', `url(${HOME}fonts/ui.woff2)`, { weight: '400 700' }); f.load().then(() => document.fonts.add(f)).catch(() => {}); } catch (e) { /* system font */ }
+    settle(); look(); tuck();
+    if (!calm.matches) { angle = Math.PI / 2; vs = 9; state = 'landed'; last = performance.now(); requestAnimationFrame(step); }
+    addEventListener('resize', () => { if (state === 'home' || state === 'landed') { const h = home(); x = h.x; y = h.y; paint(); } look(); tuck(); });
+    addEventListener('scroll', tuck, { passive: true });
+    setTimeout(look, 400); setInterval(() => { if (!document.hidden) look(); }, 1500);
+  }
+  window.Amogh = { spring, throw: release, tuck(on = true) { tucked = !!on; tuck(); }, refresh: look };
+  if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();
 
 </script>

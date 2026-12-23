@@ -3,35 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Foley, built by Amogh Sai Krishnan</title>
+<title>Foley. Tap the glasses.</title>
 <meta name="author" content="Amogh Sai Krishnan">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="mark">Foley</div>
-  <div class="tag">One sound. Fifteen seconds.</div>
-</header>
-
 <main>
   <section id="start" class="view">
-    <h1>Make a song out of any sound.</h1>
-    <p class="sub">Crush a bottle, tap a glass, say a word. Five seconds is enough.</p>
-    <button id="rec" class="rec" aria-label="Record five seconds"><span></span></button>
-    <div class="hint">Press <kbd>R</kbd> to record &nbsp;·&nbsp; <button id="demo" class="link">Play the demo</button></div>
+    <h1>Tap the glasses.</h1>
+    <div id="glasses" class="glasses"><canvas aria-hidden="true"></canvas><div class="keys"><button data-solid aria-label="Glass 1"></button><button data-solid aria-label="Glass 2"></button><button data-solid aria-label="Glass 3"></button><button data-solid aria-label="Glass 4"></button><button data-solid aria-label="Glass 5"></button></div></div>
+    <div class="or"><button id="rec" class="btn" data-touch>Use your own noise</button><button id="demo" class="btn" data-touch>Crush a bottle</button></div>
     <p id="err" class="err" hidden></p>
   </section>
 
   <section id="recording" class="view" hidden>
     <div class="count" id="count">5.0</div>
     <canvas id="live" class="live"></canvas>
-    <div class="hint">Recording. Press <kbd>R</kbd> to stop early.</div>
+    <div class="hint">Make a noise.</div>
   </section>
 
   <section id="song" class="view" hidden>
     <div class="meta" id="meta"></div>
-    <button id="airdj-open" class="air" title="Play it with your hands (H)"><span class="air-ring"><span></span></span><span class="air-txt">Play it with your hands<small>Uses your camera. The picture never leaves this computer.</small></span></button>
-    <div class="label">Your recording</div>
+    <button id="airdj-open" class="air" data-touch title="Play it with your hands (H)"><span class="air-ring"><span></span></span><span class="air-txt">Play it with your hands<small>The camera picture stays on this computer.</small></span></button>
     <canvas id="wave" class="wave"></canvas>
     <canvas id="timeline" class="timeline"></canvas>
 
@@ -44,11 +37,9 @@
       <button data-stem="atmosphere">Atmosphere</button>
       <button data-stem="everything" class="on">Everything</button>
     </div>
-    <p class="explain" id="explain"></p>
-
     <div class="controls">
-      <button id="play" class="btn">Pause</button>
-      <button id="remix" class="btn">Remix</button>
+      <button id="play" class="btn" data-touch>Pause</button>
+      <button id="remix" class="btn" data-touch>Remix</button>
       <div class="seg" id="styles">
         <button data-style="auto" class="on">Auto</button>
         <button data-style="lofi">Lo-fi</button>
@@ -56,13 +47,18 @@
         <button data-style="trap">Trap</button>
         <button data-style="cinematic">Cinematic</button>
       </div>
-      <button id="export" class="btn">Export WAV</button>
-      <button id="again" class="btn">Record again</button>
+      <button id="export" class="btn" data-touch>Export WAV</button>
+      <button id="again" class="btn" data-touch>Start over</button>
     </div>
-    <p class="foot" id="foot">Every sound you hear came from your recording.</p>
+    <details class="how"><summary>How this one was made</summary><p class="explain" id="explain"></p><p class="explain" id="facts"></p></details>
+
+    <now-you-know>
+      <p>Every sound here came from those five seconds.</p>
+      <p>The kick drum is your noise, pitched down.</p>
+      <p>Tell a friend: anything on the table is a band.</p>
+    </now-you-know>
   </section>
 </main>
-<footer class="by"><span>Built by Amogh Sai Krishnan</span><a href="https://amogh-code.github.io/">All my cool projects</a></footer>
 
 <section id="airdj" hidden aria-label="Air DJ">
   <canvas id="ad-stage" tabindex="0" aria-label="Play the song with your hands or the mouse"></canvas>
@@ -92,6 +88,8 @@
 <script src="js/sculpture.js"></script>
 <script src="js/visuals.js"></script>
 <script src="js/airdj.js"></script>
+<script src="js/glasses.js"></script>
 <script src="js/app.js"></script>
+<script src="js/signature.js"></script>
 </body>
 </html>

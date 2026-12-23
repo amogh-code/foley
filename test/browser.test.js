@@ -34,7 +34,7 @@ const fs = require('fs');
   // solo + remix timings
   const tr = Date.now();
   await page.click('#remix');
-  await page.waitForFunction(() => window.__foley.S.variation === 1 && document.getElementById('meta').innerText.includes('playing'), null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__foley.S.variation === 1 && document.getElementById('facts').textContent.includes('playing'), null, { timeout: 30000 });
   const remixMs = Date.now() - tr;
   await page.click('#solo [data-stem="kick"]');
   await page.waitForTimeout(800);
