@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foley</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="mark">Foley</div>
+  <div class="tag">One sound. Fifteen seconds.</div>
+</header>
+
+<main>
+  <section id="start" class="view">
+    <h1>Make a song out of any sound.</h1>
+    <p class="sub">Crush a bottle, tap a glass, say a word. Five seconds is enough.</p>
+    <button id="rec" class="rec" aria-label="Record five seconds"><span></span></button>
+    <div class="hint">Press <kbd>R</kbd> to record &nbsp;·&nbsp; <button id="demo" class="link">Play the demo</button></div>
+    <p id="err" class="err" hidden></p>
+  </section>
+
+  <section id="recording" class="view" hidden>
+    <div class="count" id="count">5.0</div>
+    <canvas id="live" class="live"></canvas>
+    <div class="hint">Recording. Press <kbd>R</kbd> to stop early.</div>
+  </section>
+
+  <section id="song" class="view" hidden>
+    <div class="meta" id="meta"></div>
+    <button id="airdj-open" class="air" title="Play it with your hands (H)"><span class="air-ring"><span></span></span><span class="air-txt">Play it with your hands<small>Uses your camera. The picture never leaves this computer.</small></span></button>
+    <div class="label">Your recording</div>
+    <canvas id="wave" class="wave"></canvas>
+    <canvas id="timeline" class="timeline"></canvas>
+
+    <div class="solo" id="solo">
+      <button data-stem="original">Original</button>
+      <button data-stem="kick">Kick</button>
+      <button data-stem="drums">Drums</button>
+      <button data-stem="bass">Bass</button>
+      <button data-stem="melody">Melody</button>
+      <button data-stem="atmosphere">Atmosphere</button>
+      <button data-stem="everything" class="on">Everything</button>
+    </div>
+    <p class="explain" id="explain"></p>
+
+    <div class="controls">
+      <button id="play" class="btn">Pause</button>
+      <button id="remix" class="btn">Remix</button>
+      <div class="seg" id="styles">
+        <button data-style="auto" class="on">Auto</button>
+        <button data-style="lofi">Lo-fi</button>
+        <button data-style="house">House</button>
+        <button data-style="trap">Trap</button>
+        <button data-style="cinematic">Cinematic</button>
+      </div>
+      <button id="export" class="btn">Export WAV</button>
+      <button id="again" class="btn">Record again</button>
+    </div>
+    <p class="foot" id="foot">Every sound you hear came from your recording.</p>
+  </section>
+</main>
+
+<section id="airdj" hidden aria-label="Air DJ">
+  <canvas id="ad-stage" tabindex="0" aria-label="Play the song with your hands or the mouse"></canvas>
+  <div class="ad-top">
+    <div class="ad-mark">Foley</div>
+    <div class="ad-actions">
+      <button id="ad-take">Record take</button>
+      <button id="ad-cam">Turn camera on</button>
+      <button id="ad-exit">Done</button>
+    </div>
+  </div>
+  <div id="ad-status" class="ad-status" role="status"></div>
+  <div class="ad-line"><b id="ad-progress"></b><i id="ad-mark-drop"></i></div>
+</section>
+
+<script src="js/dsp.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/master.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/cores.js"></script>
+<script src="js/live.js"></script>
+<script src="js/gestures.js"></script>
+<script src="js/music.js"></script>
+<script src="js/tracker.js"></script>
+<script src="js/visuals.js"></script>
+<script src="js/airdj.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

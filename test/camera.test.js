@@ -1,0 +1,16 @@
+// The shipped file, from file://, with a video file as the camera. Run: node test/camera.test.js video.y4m
+let chromium; try { ({ chromium } = require('playwright')); } catch (_) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
+const path = require('path'), fs = require('fs'), out = path.join(__dirname, 'out');
+(async () => {
+  fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + path.resolve(process.argv[2])] }), p = await b.newPage({ viewport: { width: 1280, height: 760 } }), logs = [];
+  p.on('pageerror', (e) => logs.push('PAGEERROR ' + e.message)); p.on('console', (m) => m.type() === 'error' && logs.push(m.text().slice(0, 160)));
+  await p.goto('file://' + path.resolve(__dirname, '../dist/foley.html')); await p.click('#demo'); await p.waitForFunction(() => __foley.S.stems.atmosphere, null, { timeout: 60000 }); const t0 = Date.now(); await p.click('#airdj-open');
+  await p.waitForFunction(() => FoleyAirDJ.state.cam || FoleyAirDJ.state.err, null, { timeout: 30000 }); await p.waitForFunction(() => FoleyAirDJ.state.engine.hands.length, null, { timeout: 30000 }).catch(() => {}); console.log('first hand after', Date.now() - t0, 'ms');
+  const modes = {}; for (let i = 0; i < 38; i++) { const r = await p.evaluate(() => FoleyAirDJ.state.engine.hands.map((h) => h.mode).join('+') || 'nobody'); modes[r] = (modes[r] || 0) + 1; if (i % 5 === 2) await p.screenshot({ path: path.join(out, `cam-${(i - 2) / 5}.jpg`), type: 'jpeg', quality: 75 }); await p.waitForTimeout(450); }
+  console.log(JSON.stringify(modes)); console.log(await p.evaluate(() => { const A = FoleyAirDJ.state; return JSON.stringify({ did: [...A.perf.did], tracker: A.tracker.mode, delegate: A.tracker.delegate, ms: Math.round(A.tracker.ms), workerError: A.tracker.workerError, error: A.tracker.error, err: A.err, stems: __foley.S.live.hasStems, camFps: Math.round(A.engine.fps), drawFps: Math.round(A.fx.fps) }); }));
+  // record a short take, pause, resume, leave, come back
+  await p.click('#ad-take'); await p.waitForTimeout(1500); await p.keyboard.press(' '); await p.waitForTimeout(900); const paused = await p.evaluate(() => __foley.S.live.ctx.state); await p.keyboard.press(' '); await p.waitForTimeout(600); const back = await p.evaluate(() => __foley.S.live.ctx.state);
+  const dl = p.waitForEvent('download', { timeout: 8000 }).catch(() => null); await p.mouse.move(600, 300); await p.click('#ad-take'); const d = await dl; if (d) await d.saveAs(path.join(out, d.suggestedFilename())); console.log('pause:', paused, '-> resume:', back, '| take:', d ? d.suggestedFilename() + ' ' + fs.statSync(path.join(out, d.suggestedFilename())).size : 'none');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300); console.log('closed:', await p.evaluate(() => [document.getElementById('airdj').hidden, FoleyAirDJ.state.cam, __foley.S.live.playing, __foley.S.live.level() > 0.001])); await p.keyboard.press('h'); await p.waitForTimeout(1200); console.log('reopened:', await p.evaluate(() => [FoleyAirDJ.state.open, FoleyAirDJ.state.cam]));
+  console.log(logs.length ? logs.join('\n') : 'no page errors'); await b.close();
+})();
