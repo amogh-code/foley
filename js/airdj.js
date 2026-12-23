@@ -105,8 +105,8 @@
   }
 
   // ---------- frame ----------
-  function frame() {
-    if (!A.open) return; A.raf = requestAnimationFrame(frame); const t = performance.now() / 1000, dt = A.last ? Math.min(0.1, t - A.last) : 0.016; A.last = t; const S = app.S, live = S.live, ctx = live.ctx, now = ctx.currentTime;
+  function frame(ts) { // ts is the screen's own clock: steadier than asking for the time
+    if (!A.open) return; A.raf = requestAnimationFrame(frame); const t = performance.now() / 1000, dt = A.last && ts / 1000 > A.last ? Math.min(0.1, ts / 1000 - A.last) : 0.016; A.last = ts / 1000; const S = app.S, live = S.live, ctx = live.ctx, now = ctx.currentTime;
     if (S.song !== A.song) bind();
     A.fx.resize(A.cam && A.video.videoWidth ? A.video.videoWidth / A.video.videoHeight : 0);
     let dets = null, at = t; if (A.dets) { dets = A.dets; at = Math.max(A.detAt, A.fedAt || 0); A.dets = null; }
@@ -117,7 +117,7 @@
     for (const k of A.extra) { if (k === 'pause') A.engine.setPaused(!A.engine.paused, t); if (k === 'drop' && !A.engine.paused) { const V = A.fx.view; A.engine.events.push({ type: 'charge' }, { type: 'drop', mid: { x: (V.x0 + V.x1) / 2, y: 0.5 }, hands: [] }); } } A.extra.length = 0;
     A.perf.step(A.engine, now);
     const heard = now - (ctx.outputLatency || ctx.baseLatency || 0), pos = A.clock.songTime(heard);
-    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
+    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, t, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
     $('ad-progress').style.transform = `scaleX(${(pos / 15).toFixed(4)})`; if (A.take) { const s = Math.floor((performance.now() - A.take.t0) / 1000); if (s !== A.take.s) { A.take.s = s; $('ad-take').textContent = `Save take ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } }
   }
 

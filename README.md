@@ -19,12 +19,16 @@ Press **R** or the record button, or **Play the demo** to hear it without a mic.
 | Instruments | `js/instruments.js` | Kick = click + 19-semitone pitch-drop body + sub from a resonator tuned near 55 Hz. Snare = 4 filtered layers; clap = 4 stacked copies. Hats/shaker from the brightest slice. Bass and lead from seamless sustain loops found inside stable pitch, or PSOLA (keeps the vowel of a voice). Pads = granular clouds. Riser = reversed recording 0.5x→2x with a high-pass sweep. Noise-only recordings become pitched via a recording-excited resonator |
 | Composition | `js/composer.js` | Exact 15 s grid (80/96/128/144 BPM = 5/6/8/9 bars). Style chord templates with modes, voice leading by dynamic programming, bass by root/fifth/octave/passing tables, a one-bar motif developed A, A′, B, A″, strong beats on chord tones, grooves with swing + humanisation, ghost notes, Euclidean bottle clicks, fills, vocal-chop hook, the original sound at 0 s / the drop / the end. 24 candidates scored symbolically (consonance, groove, repetition, arc, identity, mode fit); the best plays at once, the next 3 are rendered and scored as audio (spectral balance, loudness/crest, energy arc, technical) and a better one swaps in at the loop point |
 | Production | `js/engine.js`, `js/master.js` | OfflineAudioContext render; buses with energy automation, ~60 ms gap before the drop, scheduled sidechain per style, algorithmic (Schroeder/Freeverb) reverb, dotted-eighth delay, glue compression; then JS mastering: adaptive corrective EQ + harmonic exciter, saturation, K-weighted loudness to the style target, 5 ms lookahead limiter at −1 dBFS, 100 ms fade |
-| Air DJ | `js/tracker.js`, `js/gestures.js`, `js/music.js`, `js/live.js`, `js/cores.js`, `js/visuals.js`, `js/airdj.js` | See below |
+| Air DJ | `js/tracker.js`, `js/gestures.js`, `js/music.js`, `js/live.js`, `js/cores.js`, `js/sculpture.js`, `js/visuals.js`, `js/airdj.js` | See below |
 | UI | `index.html`, `style.css`, `js/app.js` | Record, solo Original / Kick / Drums / Bass / Melody / Atmosphere / Everything, Remix, style, WAV export |
 
 ## Air DJ
 
 Press **Play it with your hands**. The camera picture is read on this computer and never leaves it.
+
+On screen is one body, made from your recording, and your hands sculpt it. The groove wound around it is the
+fifteen seconds with a lit playhead, its flutes stand at the notes of the chord, its size is the energy. Press it, pull it,
+stretch it: marks stay, then heal, and the sound holds the shape you leave it in and settles over a few seconds.
 
 | Hand | Sound |
 |---|---|
@@ -42,6 +46,7 @@ Press **Play it with your hands**. The camera picture is read on this computer a
 Without a camera the mouse is a hand: move, press to pinch, **F** fist, **Shift** point, **D** drop, **Space** pause, **Esc** leave.
 
 - `tracker.js`: MediaPipe HandLandmarker, embedded, in a worker. If the machine only emulates a GPU it uses the CPU build.
+- `sculpture.js`: the body. A spring lattice that hands deform, drawn with WebGL, and the smoothing that carries hands between camera frames.
 - `gestures.js`: landmarks to gestures. Pure functions, no audio.
 - `music.js`: gestures to notes. Clock, harmony, phrase loops, at most 8 attacks a second.
 - `live.js`, `cores.js`: the deck, stems, repeat/freeze, tape-stop and true-peak limiter (AudioWorklets loaded from data: URLs, which work on file://).
@@ -55,6 +60,7 @@ node test/dsp.test.js        # DSP + theory + mastering with synthetic signals
 node test/robust.test.js     # voice-like, noise-only, single clap, hum, too-short inputs
 node test/browser.test.js    # full pipeline in headless Chrome (needs playwright)
 node test/gestures.test.js   # gestures on synthetic hands, slow cameras, garbage input
+node test/sculpture.test.js  # the clay, and how smooth hands are
 node test/cores.test.js      # repeat/freeze, tape-stop, limiter
 node test/music.test.js      # every note legal over two simulated hours
 node test/audio.test.js      # whole performances rendered and measured, four styles

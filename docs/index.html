@@ -2481,21 +2481,22 @@ registerProcessor('foley-core',P);`;
     }
     controls(o, now, { playing = false } = {}) {
       if (now < this.quietUntil) return; // a drop is landing
-      const e = (o.energy - 0.5) * 2, up = Math.max(0, e), dn = Math.max(0, -e), c = o.charge || 0, x = o.filter || 0, two = o.two, k = o.expansion;
+      const e = (o.energy - 0.5) * 2, up = Math.max(0, e), dn = Math.max(0, -e), c = o.charge || 0, x = o.filter || 0, k = o.expansion, st = clamp(now - (this.ctlAt == null ? now - 1 : this.ctlAt), 0, 1); this.ctlAt = now;
+      const w = (this.wide = (this.wide || 0) + ((o.two ? 1 : 0) - (this.wide || 0)) * (1 - Math.exp(-st / 0.18))), mix = (one, both) => lerp(one, both, w); // one hand to two is a glide
       // the mix protects itself: if the limiter works hard, extras step back before the song does
       this.hot = this.gr > 4 ? Math.min(1, this.hot + 0.02) : Math.max(0, this.hot - 0.01);
       const lpE = 19500 * Math.pow(850 / 19500, Math.pow(dn, 1.15)), lpF = 19500 * Math.pow(480 / 19500, Math.max(0, -x)), lp = Math.min(lpE, lpF);
       const hp = Math.max(22 * Math.pow(1100 / 22, Math.max(0, x)), 22 * Math.pow(420 / 22, c)), q = 20 * Math.log10(0.707 + 0.5 * Math.abs(x));
       this.to('lp1', this.lp1.frequency, lp, 0.018); this.to('lp2', this.lp2.frequency, lp, 0.018); this.to('hp1', this.hp1.frequency, hp, 0.018); this.to('hp2', this.hp2.frequency, hp, 0.018);
       this.to('q1', this.lp2.Q, x < 0 ? q : -3, 0.035); this.to('q2', this.hp2.Q, x > 0 ? q : -3, 0.035);
-      let bass = two ? lerp(-5, 1.5, k) : dn * 1.2 + up * 0.8; if (this.gr > 3) bass = Math.min(bass, 0); bass -= 12 * c + 1.5 * this.hot;
-      this.to('bass', this.shelf.gain, bass, 0.065); this.to('mud', this.mud.gain, -2.5 * clamp(bass / 1.5, 0, 1), 0.065); this.to('air', this.air.gain, 4.5 * up + (two ? 2 * k : 0), 0.04);
-      this.to('side', this.side.gain, lerp(two ? lerp(0.65, 1.25, k) : 1 + 0.12 * up, 0.35, c), 0.05);
-      const v = Math.max(two ? db(lerp(-26, -11, k)) : 0, up > 0.05 ? db(lerp(-34, -14, up)) : 0, c > 0.02 ? db(lerp(-30, -8, c)) : 0) * db(-6 * this.hot); this.to('verb', this.verbSend.gain, v, 0.04);
+      let bass = mix(dn * 1.2 + up * 0.8, lerp(-5, 1.5, k)); if (this.gr > 3) bass = Math.min(bass, 0); bass -= 12 * c + 1.5 * this.hot;
+      this.to('bass', this.shelf.gain, bass, 0.065); this.to('mud', this.mud.gain, -2.5 * clamp(bass / 1.5, 0, 1), 0.065); this.to('air', this.air.gain, 4.5 * up + 2 * k * w, 0.04);
+      this.to('side', this.side.gain, lerp(mix(1 + 0.12 * up, lerp(0.65, 1.25, k)), 0.35, c), 0.05);
+      const v = Math.max(w * db(lerp(-26, -11, k)), up > 0.05 ? db(lerp(-34, -14, up)) : 0, c > 0.02 ? db(lerp(-30, -8, c)) : 0) * db(-6 * this.hot); this.to('verb', this.verbSend.gain, v, 0.04);
       const T = this.trim || 1, duck = playing ? -7 : 0;
       this.to('kick', this.ch.kick.gain, T, 0.03); this.to('drums', this.ch.drums.gain, T * db(1.5 * up - 6 * c), 0.05);
-      this.to('atmosphere', this.ch.atmosphere.gain, T * db((two ? lerp(-12, 2, k) : 3 * up) - 3 * c), 0.06);
-      this.to('melody', this.ch.melody.gain, T * db(duck + (two ? lerp(-3, 0, k) : 0)), playing ? 0.012 : 0.2);
+      this.to('atmosphere', this.ch.atmosphere.gain, T * db(mix(3 * up, lerp(-12, 2, k)) - 3 * c), 0.06);
+      this.to('melody', this.ch.melody.gain, T * db(duck + w * lerp(-3, 0, k)), playing ? 0.012 : 0.2);
       this.to('flat', this.ch.flat.gain, playing ? db(-2.5) : 1, playing ? 0.02 : 0.2); this.to('carve', this.carve.gain, playing ? -3 : 0, playing ? 0.012 : 0.14);
       this.to('loops', this.loops.gain, 0.9 * db((playing ? -2.5 : 0) - 3 * this.hot), 0.08); this.to('notes', this.notes.gain, db(-2 * this.hot), 0.08);
       if (this.ten) { const w = c * c; this.to('ten', this.ten.g.gain, 1.0 * w, 0.06); }
@@ -2964,7 +2965,7 @@ registerProcessor('foley-core',P);`;
 
     // Continuous control. A hand that appears takes over from where the music already is, then eases to its true height.
     steer(t) {
-      const o = this.out, T = this.two;
+      const o = this.out, T = this.two, dt = clamp(t - (this.steeredAt == null ? t : this.steeredAt), 0, 0.1); this.steeredAt = t;
       const usable = this.hands.filter((h) => t - h.seenAt < this.slack && h.stable >= G.stableFor);
       const open = usable.filter((h) => h.mode === 'open');
       const anyone = this.hands.some((h) => t - h.seenAt <= Math.max(G.lostControl, this.slack));
@@ -2985,7 +2986,7 @@ registerProcessor('foley-core',P);`;
         }
         this.held.energy = e;
         this.held.filter = o.two ? 0 : deadzone(x, 0.1);
-      } else if (!anyone) { this.held.energy = 0.5; this.held.filter = 0; }
+      } else if (!anyone && !this.paused) { const k = 1 - Math.exp(-dt / 5); this.held.energy += (0.5 - this.held.energy) * k; this.held.filter -= this.held.filter * k; if (Math.abs(this.held.filter) < 0.02) this.held.filter = 0; } // let go and it keeps its shape, then settles
       for (const h of this.hands) if (h.mode !== 'open') { h.ox = null; h.rest = null; h.fRaw = 0; }
       o.energy = this.held.energy; o.filter = this.held.filter;
       if (!o.two && T.state === 'free') o.expansion = 0.5;
@@ -3416,12 +3417,178 @@ registerProcessor('foley-core',P);`;
 
 </script>
 <script>
-// Foley Air DJ visuals: an instrument made of light. Nothing in it is decoration for its own sake:
-//   outer ring    your recording, engraved as a waveform, with the part of the song you are in lit
-//   notches       the sixteen steps of the bar
-//   inner figure  the chord that is playing, drawn on the circle of twelve notes, so it re-forms as harmony moves
-//   inner arc     energy; the arc outside the ring, the filter
-// Canvas 2D. Light is drawn on its own layer, then bloomed by scaling it down and back up.
+// The body of sound. One solid, turned slowly like clay on a wheel, and hands work it:
+//   a palm presses it in or draws it out, a pinch pulls a peak, a fingertip carves, two palms stretch it, a fist slices it.
+// It remembers: a mark stays and heals over several seconds. Its surface is the music and nothing else:
+//   the groove wound from top to bottom is the fifteen seconds, with your recording as its relief and a lit playhead;
+//   the flutes down its sides stand at the notes of the chord; size is energy; smooth or ridged is the filter.
+// The clay is a small spring lattice on the CPU. WebGL turns it into a surface; without WebGL it is drawn as lines.
+(function (root) {
+  'use strict';
+  const FS = (root.FS = root.FS || {}), TAU = Math.PI * 2, NU = 96, NV = 48, STEP = 1 / 120, TILT = 0.34, MU = 208, MV = 128;
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = (dt, tau) => 1 - Math.exp(-dt / tau), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+
+  // A damped spring, stable at any frame rate.
+  class Spring {
+    constructor(x) { this.x = x; this.v = 0; }
+    to(target, hz, zeta, dt) { const w = TAU * hz; for (let n = Math.max(1, Math.ceil(dt / STEP)), h = dt / n; n--; ) { this.v += (w * w * (target - this.x) - 2 * zeta * w * this.v) * h; this.x += this.v * h; } return this.x; }
+  }
+  // A point seen by the camera 30 times a second, drawn at any rate: carried on by its own speed between sightings,
+  // and every correction is spread over a few frames, so it never steps.
+  class Glide {
+    constructor(x, y, t) { this.x = this.sx = x; this.y = this.sy = y; this.vx = this.vy = this.mx = this.my = 0; this.at = t; }
+    see(x, y, t) {
+      const dt = t - this.at; if (dt <= 0.0005) return; const k = dt > 0.25 ? 0 : 1, q = ease(dt, 0.03);
+      this.mx += (k * (x - this.sx) / dt - this.mx) * q; this.my += (k * (y - this.sy) / dt - this.my) * q; this.sx = x; this.sy = y; this.at = t;
+    }
+    step(dt, t) {
+      const age = clamp(t - this.at, 0, 0.05) + 0.026, tx = this.sx + this.mx * age, ty = this.sy + this.my * age, w = 40;
+      for (let n = Math.max(1, Math.ceil(dt / STEP)), h = dt / n; n--; ) { this.vx += (w * w * (tx - this.x) - 2 * w * this.vx) * h; this.vy += (w * w * (ty - this.y) - 2 * w * this.vy) * h; this.x += this.vx * h; this.y += this.vy * h; }
+      if (t - this.at > 0.06) { const f = Math.exp(-dt * 14); this.mx *= f; this.my *= f; }
+    }
+  }
+
+  const VERT = `#version 300 es
+precision highp float; precision highp sampler2D;
+layout(location=0) in vec2 uv; uniform sampler2D clay, wave; uniform vec2 res, mid; uniform mat2 form; uniform float R, spin, tall, waist, detail, high, low, slice, tick, time; uniform vec4 notes, amps;
+out vec3 N; out vec3 P; out vec2 q; out float D;
+const float PI = 3.14159265, TAU = 6.2831853;
+float soft(vec2 p) { // cubic B-spline from four bilinear reads: no facets
+  vec2 s = vec2(${NU}., ${NV}.); p = p * s - 0.5; vec2 f = fract(p), i = floor(p), f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (1. - 3. * f + 3. * f2 - f3) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3, a = w0 + w1, b = w2 + w3, A = (i - 0.5 + w1 / a) / s, B = (i + 1.5 + w3 / b) / s;
+  return a.y * (a.x * texture(clay, vec2(A.x, A.y)).r + b.x * texture(clay, vec2(B.x, A.y)).r) + b.y * (a.x * texture(clay, vec2(A.x, B.y)).r + b.x * texture(clay, vec2(B.x, B.y)).r);
+}
+float lump(vec2 p) { return soft(vec2(p.x + ${0.5 / NU}, (p.y * ${NV - 1}. + 0.5) / ${NV}.)); }
+vec3 at(vec2 p) {
+  float idx = floor(clamp(p.y, 0., .999) * 9.), y = mix(p.y, (idx + .5) / 9., slice), st = sin(p.y * PI), s1 = sin(y * PI), a = p.x * TAU;
+  float r = .9 + lump(vec2(p.x, y)) - waist * s1 * s1 * s1 * .24;
+  for (int i = 0; i < 4; i++) r += amps[i] * .23 * s1 * s1 * exp(4.5 * (cos(a + y * 2.3 - notes[i]) - 1.));
+  float turn = abs(2. * fract(p.x + y * .35) - 1.); r += detail * s1 * s1 * ((texture(wave, vec2(turn, .5)).r - .3) * .05 + (texture(wave, vec2(y, .5)).r - .3) * .022);
+  r += high * s1 * s1 * .05 * sin(a * 14. + y * 22. - time * 3.) + low * s1 * .035 * sin(y * 13. - time * 5.);
+  a += spin + slice * .5 * sin(idx * 2.4 + tick * 1.9);
+  vec3 v = vec3(st * sin(a), -cos(p.y * PI) * tall, st * cos(a)) * r; v.x += slice * .13 * sin(idx * 1.7 + tick * 2.3);
+  float c = ${Math.cos(TILT)}, s = ${Math.sin(TILT)}; v.yz = vec2(c * v.y + s * v.z, -s * v.y + c * v.z); v.xy = form * v.xy; return v;
+}
+void main() {
+  vec3 p = at(uv), e = vec3(1. / 170., 1. / 110., 0.); vec3 du = at(uv + e.xz) - p, dv = (at(uv + (uv.y > .5 ? -e.zy : e.zy)) - p) * (uv.y > .5 ? -1. : 1.), n = cross(dv, du);
+  N = length(n) > 1e-6 ? normalize(n) : normalize(p); if (dot(N, p) < 0.) N = -N;
+  P = p; q = uv; D = lump(uv); float f = 1. / (1. - p.z * .16); vec2 s = mid + p.xy * R * f; gl_Position = vec4(s.x / res.x * 2. - 1., 1. - s.y / res.y * 2., -p.z * .3, 1.);
+}`;
+  const FRAG = `#version 300 es
+precision highp float; in vec3 N; in vec3 P; in vec2 q; in float D; out vec4 o; uniform float play, slice, dpr, energy, heat, dim; uniform vec4 touch[2];
+const vec3 HOT = vec3(1., .93, .81), GOLD = vec3(1., .78, .46), AMBER = vec3(1., .62, .04), EMBER = vec3(.55, .27, .02);
+void main() {
+  vec3 n = normalize(N), v = vec3(0., 0., 1.); float key = max(0., dot(n, normalize(vec3(-.5, -.75, .62)))), fill = max(0., dot(n, normalize(vec3(.8, .35, .3)))), rim = pow(1. - clamp(n.z, 0., 1.), 2.6), spec = pow(max(0., dot(n, normalize(vec3(-.32, -.5, 1.)))), 38.);
+  float glow = 0.; for (int i = 0; i < 2; i++) { vec2 d = P.xy - touch[i].xy; glow += touch[i].w * exp(-dot(d, d) / touch[i].z); }
+  float light = clamp(.06 + key * .72 + fill * .16 + rim * .5 + glow * .8, 0., 1.4);
+  float g = q.y * 92. + q.x, w = fwidth(g), px = abs(fract(g) - .5) / max(w, 1e-4), wide = mix(.2, .95, min(1., light)) * dpr;
+  float line = mix(1. - smoothstep(wide - .55, wide + .55, px), clamp(2. * wide * w, 0., 1.), smoothstep(.3, .6, w));
+  float back = play * 92. - g, head = back > 0. ? exp(-back * .9) : exp(back * 9.), near = exp(-back * back * .02);
+  vec3 c = mix(EMBER, GOLD, smoothstep(.05, .75, light)); c = mix(c, HOT, clamp(smoothstep(.8, 1.3, light) + spec * .7 + head * .9 + glow * .35 + heat * .8, 0., 1.));
+  float a = line * clamp(.12 + light * .95 + near * .2 + head, 0., 1.) * (.62 + .4 * energy);
+  vec3 body = vec3(.03, .018, .008) + EMBER * (key * key * .16) + AMBER * (rim * .2 + glow * .22 + heat * .16) + HOT * (spec * .3 + heat * rim * .5); float cover = mix(.7, .92, rim);
+  float cut = fract(q.y * 9.), edge = min(cut, 1. - cut), gap = 1. - slice * (1. - smoothstep(.05, .05 + fwidth(q.y * 9.) * 1.5, edge)); if (gap < .02) discard;
+  vec3 k = mix(body, c, a); float al = max(cover, a) * gap * dim; o = vec4(k * al, al);
+}`;
+
+  class Sculpture {
+    constructor() {
+      const n = NU * NV; this.d = new Float32Array(n); this.v = new Float32Array(n); this.m = new Float32Array(n); this.F = new Float32Array(n); this.W = new Float32Array(n); this.px = new Float32Array(n); this.py = new Float32Array(n); this.pz = new Float32Array(n);
+      this.spin = 0; this.rate = 0; this.time = 0; this.acc = 0; this.a = new Spring(1); this.b = new Spring(1); this.ang = new Spring(0); this.cx = new Spring(0); this.cy = new Spring(0); this.R = new Spring(0); this.tall = new Spring(1); this.waist = new Spring(0); this.slice = new Spring(0); this.tick = new Spring(0); this.pulse = new Spring(0);
+      this.detail = 0.6; this.low = this.high = 0; this.heat = 0; this.dim = 0; this.notes = [0, 0, 0, 0]; this.amps = [0, 0, 0, 0]; this.reach = new Map(); this.touch = new Float32Array(8);
+      this.c = document.createElement('canvas'); try { this.start(); } catch (e) { this.gl = null; this.error = String((e && e.message) || e); }
+      this.c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; }); this.c.addEventListener('webglcontextrestored', () => { try { this.start(); if (this.wave) this.setWave(this.wave); } catch (_) { this.gl = null; } });
+    }
+    start() {
+      const g = this.c.getContext('webgl2', { alpha: true, antialias: true, depth: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); if (!g) throw new Error('no WebGL');
+      const sh = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS) && !g.isContextLost()) throw new Error(g.getShaderInfoLog(s)); return s; }, p = g.createProgram();
+      g.attachShader(p, sh(g.VERTEX_SHADER, VERT)); g.attachShader(p, sh(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); g.useProgram(p);
+      this.u = {}; for (let i = 0, k = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < k; i++) { const nm = g.getActiveUniform(p, i).name.replace('[0]', ''); this.u[nm] = g.getUniformLocation(p, nm); }
+      const vs = [], ix = []; for (let j = 0; j <= MV; j++) for (let i = 0; i <= MU; i++) vs.push(i / MU, j / MV); for (let j = 0; j < MV; j++) for (let i = 0; i < MU; i++) { const a = j * (MU + 1) + i, b = a + MU + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } this.count = ix.length;
+      for (let j = 0; j < MV; j += 2) for (let i = 0; i < MU; i += 2) { const a = j * (MU + 1) + i, b = a + 2 * (MU + 1); ix.push(a, b, a + 2, a + 2, b, b + 2); } this.coarse = ix.length - this.count; // a quarter of the points, for slow machines
+      g.bindVertexArray(g.createVertexArray()); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array(vs), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), g.STATIC_DRAW);
+      const tex = (unit, wrap) => { const t = g.createTexture(); g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, t); for (const f of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, f, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, wrap); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); return t; };
+      this.clayT = tex(0, g.REPEAT); this.waveT = tex(1, g.CLAMP_TO_EDGE); g.uniform1i(this.u.clay, 0); g.uniform1i(this.u.wave, 1); g.enable(g.DEPTH_TEST); g.clearColor(0, 0, 0, 0); this.gl = g;
+    }
+    setWave(wave) { this.wave = wave; const g = this.gl; if (!g) return; g.activeTexture(g.TEXTURE1); g.texImage2D(g.TEXTURE_2D, 0, g.R16F, wave.length, 1, 0, g.RED, g.FLOAT, new Float32Array(wave)); }
+
+    // a sudden push on the whole body, or around one screen point
+    kick(amount, x, y, size = 0.5) {
+      const q = x == null ? null : this.toBody(x, y); for (let j = 0; j < NV; j++) { const s = Math.sin((Math.PI * j) / (NV - 1)); for (let i = 0; i < NU; i++) { const k = j * NU + i; let w = s; if (q) { const dx = this.px[k] - q.x, dy = this.py[k] - q.y; w = this.pz[k] > -0.3 ? Math.exp(-(dx * dx + dy * dy) / (size * size)) : 0; } this.v[k] += amount * w; } }
+    }
+    shove(vx, vy, turn) { this.cx.v += vx; this.cy.v += vy; this.rate += turn; }
+    burst() { const p = Math.random() * 9; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const u = (i / NU) * TAU, t = (j / (NV - 1)) * Math.PI; this.v[j * NU + i] += Math.sin(t) * (5 + 4 * Math.sin(3 * u + p) * Math.sin(2 * t) + 3 * Math.sin(5 * u - 3 * t + p)); } this.m.fill(0); this.heat = 1; this.rate += 5; }
+    // screen point -> the plane of the body, in radii, with the stretch taken out
+    toBody(x, y) { const R = Math.max(1, this.R.x), dx = (x - this.cx.x) / R, dy = (y - this.cy.x) / R, c = Math.cos(this.ang.x), s = Math.sin(this.ang.x), u = (c * dx + s * dy) / Math.max(0.2, this.a.x), v = (-s * dx + c * dy) / Math.max(0.2, this.b.x); return { x: c * u - s * v, y: s * u + c * v }; }
+    toScreen(x, y) { const c = Math.cos(this.ang.x), s = Math.sin(this.ang.x), u = (c * x + s * y) * this.a.x, v = (-s * x + c * y) * this.b.x; return { x: this.cx.x + (c * u - s * v) * this.R.x, y: this.cy.x + (s * u + c * v) * this.R.x }; }
+    // the point of the surface that faces (x, y), or null when (x, y) is already on it
+    skin(id, x, y) { const q = this.toBody(x, y), r = Math.hypot(q.x, q.y), e = this.reach.get(id) || 1; return r <= e ? null : this.toScreen((q.x / r) * e * 0.97, (q.y / r) * e * 0.97); }
+
+    // s: W H dt beat energy filter charge paused two hands[{id x y vx vy R mode on px py tx ty grab}] bands chord frozen fist
+    update(s) {
+      const { W, H } = s, dt = Math.min(0.05, s.dt); if (!(dt > 0)) return; const hs = s.hands.filter((h) => h.on > 0.02), first = this.R.x === 0; if (first) { this.cx.x = W / 2; this.cy.x = H * 0.46; this.R.x = H * 0.05; }
+      if (this.H && (this.H !== H || this.lastW !== W)) { this.cx.x *= W / this.lastW; this.cy.x *= H / this.H; this.R.x *= H / this.H; } this.H = H; this.lastW = W;
+      const live = s.paused ? 0 : 1, c = s.charge, hold = s.fist; this.dim += (1 - this.dim) * ease(dt, 0.4);
+      // where it sits, how big it is, how it is stretched
+      let tx = W / 2, ty = H * 0.46, a = 1, b = 1, ang = 0; const pair = hs.length === 2;
+      if (pair) {
+        const [l, r] = hs[0].x < hs[1].x ? hs : [hs[1], hs[0]], dx = r.x - l.x, dy = r.y - l.y, L = Math.hypot(dx, dy) || 1; tx = (l.x + r.x) / 2; ty = (l.y + r.y) / 2;
+        a = clamp((L / 2 - 0.85 * (l.R + r.R) / 2) / (H * 0.215), 0.5, 2.5); b = clamp(1 / Math.sqrt(a), 0.62, 1.25); ang = Math.atan2(dy, dx); while (ang - this.ang.x > Math.PI / 2) ang -= Math.PI; while (ang - this.ang.x < -Math.PI / 2) ang += Math.PI; if (Math.abs(a - b) < 0.15) ang = this.ang.x;
+      } else if (hs.length === 1) { tx += 0.1 * (hs[0].x - tx); ty += 0.1 * (hs[0].y - ty); ang = Math.round(this.ang.x / Math.PI) * Math.PI; } else ang = Math.round(this.ang.x / Math.PI) * Math.PI;
+      if (c > 0) { a += (0.62 - a) * c; b += (0.62 - b) * c; } const e = pair ? 0.62 : s.energy;
+      this.cx.to(tx, 1.5, 0.95, dt); this.cy.to(ty, 1.5, 0.95, dt); this.a.to(a, 2.4, 0.62, dt); this.b.to(b, 2.4, 0.62, dt); this.ang.to(ang, 1.8, 0.95, dt);
+      this.R.to(H * 0.215 * (0.74 + 0.5 * e) * (1 - 0.14 * hold) * (s.paused ? 0.86 : 1), 1.9, 0.6, dt); this.tall.to((1 + 0.16 * s.filter + 0.08 * (e - 0.5)) * (s.paused ? 0.7 : 1), 1.6, 0.7, dt); this.waist.to(s.filter, 1.7, 0.8, dt);
+      this.slice.to(hold, 3.4, 0.85, dt); this.tick.to(s.step || 0, 7, 0.75, dt);
+      // the sound on its surface
+      const k = ease(dt, 0.05); this.low += (s.bands.low * live - this.low) * k; this.high += (clamp(s.bands.high * 1.6, 0, 1) * (0.35 + 0.65 * Math.max(0, s.filter) + 0.35 * e) * live - this.high) * k; this.detail += ((0.45 + 0.75 * e) * (1 - 0.8 * Math.max(0, -s.filter)) - this.detail) * ease(dt, 0.12); this.heat = Math.max(c * c * 0.8, this.heat * Math.exp(-dt * 3.2));
+      if (s.chord) for (let i = 0; i < 4; i++) { const on = i < s.chord.length; if (on) { let d = s.chord[i] * (TAU / 12) - this.notes[i]; d -= TAU * Math.round(d / TAU); this.notes[i] += d * ease(dt, 0.16); } this.amps[i] += ((on ? 0.45 + 1.1 * s.bands.mid * live : 0) - this.amps[i]) * ease(dt, 0.1); }
+      const beat = Math.floor(s.beat); if (live && beat !== this.beat) { this.beat = beat; if (s.fist < 0.5) this.kick(0.35 + 1.1 * s.bands.low); }
+      const want = live * (0.32 + 0.3 * e + 3.5 * c) * (1 - 0.9 * s.frozen); this.rate += (want - this.rate) * ease(dt, 0.45); this.spin = (this.spin + this.rate * dt) % TAU; this.time += dt * live * (1 - s.frozen);
+      this.work(hs, dt);
+      this.acc = Math.min(this.acc + dt, 6 * STEP); while (this.acc >= STEP) { this.acc -= STEP; this.clay(); }
+    }
+    // where each hand touches, and which way it pushes
+    work(hs, dt) {
+      const { d, m, F, W, px, py, pz } = this, ct = Math.cos(TILT), st = Math.sin(TILT); F.fill(0); W.fill(0); this.touch.fill(0); this.reach.clear();
+      const T = hs.map((h) => { const pinch = h.mode === 'pinch', point = h.mode === 'point', q = pinch ? this.toBody(h.px, h.py) : point ? this.toBody(h.tx, h.ty) : this.toBody(h.x, h.y), r = Math.hypot(q.x, q.y) || 1e-3; let to = 0, size = 0.4, w = h.on;
+        if (h.grab || h.mode === 'fist') w = 0; else if (pinch) { to = r > 1 ? clamp((r - 1) * 0.92, 0.16, 1.35) : 0.16 + 0.25 * r; size = 0.17; } else if (point) { to = -0.3; size = 0.13; if (r > 1.08) w = 0; } else to = r < 1 ? -0.62 * (1 - r) : 0; if (!pinch && !point && w) to += 0.42 * Math.exp(-Math.pow((r - 1.4) / 0.38, 2));
+        const z = Math.min(1, 0.96 / r); return { id: h.id, x: q.x * z, y: q.y * z, ux: q.x / r, uy: q.y / r, r, to, size, w, reach: 0.4, soft: pinch ? 0.7 : point ? 1.6 : 1 }; });
+      for (let j = 0; j < NV; j++) { const th = (Math.PI * j) / (NV - 1), s = Math.sin(th), y0 = -Math.cos(th) * this.tall.x, w0 = 0.94 - this.waist.x * s * s * s * 0.24;
+        for (let i = 0; i < NU; i++) { const k = j * NU + i, u = (i / NU) * TAU + this.spin, r = w0 + d[k], x = s * Math.sin(u) * r, yy = y0 * r, zz = s * Math.cos(u) * r, y = ct * yy + st * zz, z = -st * yy + ct * zz; px[k] = x; py[k] = y; pz[k] = z;
+          for (const t of T) { const al = x * t.ux + y * t.uy; if (al > t.reach) t.reach = al; if (!t.w || z < -0.35) continue; const dx = x / r - t.x, dy = y / r - t.y, g = Math.exp(-(dx * dx + dy * dy) / (2 * t.size * t.size)) * t.w * smooth(-0.35, 0.05, z); if (g < 0.01) continue; F[k] += g * t.to; W[k] += g; m[k] += (d[k] - m[k]) * Math.min(1, g * dt * 2.6 * t.soft); } } }
+      T.forEach((t, i) => { this.reach.set(t.id, t.reach); if (i < 2 && t.w) { const e = Math.max(1, t.reach) * 0.97, z = t.r > 1 ? e : t.r, c = this.toScreen(t.ux * z, t.uy * z), R = Math.max(1, this.R.x); this.touch.set([(c.x - this.cx.x) / R, (c.y - this.cy.x) / R, t.size * 0.42, t.w * (t.size < 0.3 ? 1 : 0.5) * smooth(2.2, 1, t.r)], i * 4); } });
+      const heal = Math.exp(-dt / 7); for (let k = 0; k < m.length; k++) m[k] = clamp(m[k] * heal, -0.45, 0.6);
+    }
+    clay() {
+      const { d, v, m, F, W } = this, h = STEP;
+      for (let j = 1; j < NV - 1; j++) for (let i = 0; i < NU; i++) { const k = j * NU + i, l = i ? k - 1 : k + NU - 1, r = i < NU - 1 ? k + 1 : k - NU + 1, w = W[k], lap = d[l] + d[r] + d[k - NU] + d[k + NU] - 4 * d[k]; v[k] += (62 * (m[k] - d[k]) + 900 * lap - 6.4 * v[k] + (w > 0.01 ? 190 * (F[k] - w * d[k]) - 13 * w * v[k] : 0)) * h; }
+      // neighbours drag on each other: the push spreads like clay, not like a string
+      for (let j = 1; j < NV - 1; j++) { let prev = v[j * NU + NU - 1]; const f = v[j * NU]; for (let i = 0; i < NU; i++) { const k = j * NU + i, me = v[k], nx = i < NU - 1 ? v[k + 1] : f; v[k] = me + 0.12 * (prev + nx - 2 * me); prev = me; } }
+      for (let k = NU; k < d.length - NU; k++) d[k] = clamp(d[k] + v[k] * h, -0.62, 1.5);
+      for (const [row, from] of [[0, 1], [NV - 1, NV - 2]]) { let a = 0; for (let i = 0; i < NU; i++) a += d[from * NU + i]; a /= NU; for (let i = 0; i < NU; i++) { d[row * NU + i] = a; v[row * NU + i] = 0; } }
+    }
+    // draws onto the 2D context g, W x H; scale < 1 renders the surface smaller on slow machines
+    draw(g, W, H, dpr, s, scale) {
+      if (this.R.x < 2) return; const G = this.gl; if (!G || G.isContextLost()) return this.lines(g, dpr);
+      const w = Math.round(W * scale), h = Math.round(H * scale), U = this.u, c = Math.cos(this.ang.x), n = Math.sin(this.ang.x), a = this.a.x, b = this.b.x, f = (k, x) => G.uniform1f(U[k], x); if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+      G.viewport(0, 0, w, h); G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT); G.activeTexture(G.TEXTURE0); G.texImage2D(G.TEXTURE_2D, 0, G.R16F, NU, NV, 0, G.RED, G.FLOAT, this.d);
+      G.uniform2f(U.res, W, H); G.uniform2f(U.mid, this.cx.x, this.cy.x); const xy = (a - b) * c * n; G.uniformMatrix2fv(U.form, false, [a * c * c + b * n * n, xy, xy, a * n * n + b * c * c]);
+      f('R', this.R.x); f('spin', this.spin); f('tall', this.tall.x); f('waist', this.waist.x); f('detail', this.detail); f('high', this.high); f('low', this.low); f('slice', clamp(this.slice.x, 0, 1)); f('tick', this.tick.x); f('time', this.time % 1000); G.uniform4fv(U.notes, this.notes); G.uniform4fv(U.amps, this.amps);
+      f('play', s.songPos / 15); f('dpr', dpr * scale); f('energy', s.energy); f('heat', this.heat); f('dim', this.dim * (s.paused ? 0.5 : 1)); G.uniform4fv(U.touch, this.touch); if (scale < 1) G.drawElements(G.TRIANGLES, this.coarse, G.UNSIGNED_SHORT, this.count * 2); else G.drawElements(G.TRIANGLES, this.count, G.UNSIGNED_SHORT, 0); g.drawImage(this.c, 0, 0, W, H);
+    }
+    lines(g, dpr) { // the same body without WebGL
+      g.save(); g.lineWidth = dpr; for (let j = 1; j < NV - 1; j++) { g.strokeStyle = `rgba(255,${160 + j},${60 + j},.55)`; g.beginPath(); let on = false; for (let i = 0; i <= NU; i++) { const k = j * NU + (i % NU); if (this.pz[k] < 0) { on = false; continue; } const p = this.toScreen(this.px[k], this.py[k]); on ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); on = true; } g.stroke(); } g.restore();
+    }
+  }
+  FS.airdj = Object.assign(FS.airdj || {}, { Sculpture, Glide, Spring });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// Foley Air DJ visuals. One thing on stage: the body of sound (sculpture.js), and light where hands touch it.
+//   threads run from the fingertips to the surface they are working; a pinch holds a peak by its tip
+//   notes flare where they are played, loops circle under it, and the drop breaks the body open
+// Canvas 2D for light, on its own layer, bloomed by scaling it down and back up.
 (function (root) {
   'use strict';
   const FS = (root.FS = root.FS || {});
@@ -3436,16 +3603,14 @@ registerProcessor('foley-core',P);`;
   class Ritual {
     constructor(canvas) {
       this.c = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.light = document.createElement('canvas'); this.l = this.light.getContext('2d');
-      this.b = [4, 8, 20].map(() => { const c = document.createElement('canvas'); return { c, g: c.getContext('2d') }; });
+      this.body = new FS.airdj.Sculpture(); this.hq = true; this.b = [4, 8, 20].map(() => { const c = document.createElement('canvas'); return { c, g: c.getContext('2d') }; });
       this.P = new Float32Array(MAXP * 8); this.pi = 0; this.cap = MAXP; this.hands = new Map(); this.waves = []; this.nodes = []; this.fps = 60; this.quality = 1; this.t = 0; this.bri = 0.62; this.poly = null; this.mid = { x: 0, y: 0, a: 0 };
       this.reduced = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); this.ghostC = document.createElement('canvas'); this.ghostG = this.ghostC.getContext('2d');
     }
     setSong(song, wave) { // wave: the recording
-      this.song = song; const n = 180, p = new Path2D(), per = wave.length / n; let mx = 1e-6; const v = [];
+      this.song = song; const n = 180, per = wave.length / n; let mx = 1e-6; const v = [];
       for (let i = 0; i < n; i++) { let m = 0; for (let k = Math.floor(i * per); k < Math.floor((i + 1) * per); k += 3) m = Math.max(m, Math.abs(wave[k])); v.push(m); mx = Math.max(mx, m); }
-      this.wave = v.map((x) => Math.pow(x / mx, 0.7)); this.wave.forEach((h, i) => { const a = (i / n) * TAU - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), r0 = 1 - 0.012 - 0.05 * h, r1 = 1 + 0.012 + 0.075 * h; p.moveTo(c * r0, s * r0); p.lineTo(c * r1, s * r1); }); this.wavePath = p;
-      const q = new Path2D(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU - Math.PI / 2, r0 = i % 4 ? 0.835 : 0.795; q.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); q.lineTo(Math.cos(a) * 0.87, Math.sin(a) * 0.87); } this.stepPath = q;
-      const o = new Path2D(); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU - Math.PI / 2; o.moveTo(Math.cos(a) * 0.61 + 0.008, Math.sin(a) * 0.61); o.arc(Math.cos(a) * 0.61, Math.sin(a) * 0.61, 0.008, 0, TAU); } this.tonePath = o; this.poly = null; this.ckey = null;
+      this.wave = v.map((x) => Math.pow(x / mx, 0.7)); this.body.setWave(this.wave); this.poly = null; this.ckey = null;
     }
     resize(va) {
       const r = this.c.getBoundingClientRect(), d = Math.min(1.5, root.devicePixelRatio || 1), W = Math.max(2, Math.round(r.width * d)), H = Math.max(2, Math.round(r.height * d));
@@ -3474,40 +3639,9 @@ registerProcessor('foley-core',P);`;
       }
     }
 
-    // ---------- the palm instrument ----------
-    mandala(v, s) {
-      const g = this.l, d = this.d, R = v.R * v.grow, song = this.song; if (R < 4 || v.a < 0.01) return; const al = v.a, lw = (w) => (w * d) / R, b = s.beat, bp = this.pulse;
-      g.save(); g.translate(v.x, v.y); g.rotate(v.roll * 0.6); g.scale(R * (1 + 0.035 * bp), R * v.squash * (1 + 0.035 * bp));
-      const o = v.open; // each layer unfolds in turn
-      const in1 = clamp01(o * 3), in2 = clamp01(o * 3 - 0.7), in3 = clamp01(o * 3 - 1.5);
-      // recording ring
-      g.save(); g.rotate(v.spin * 0.35); g.lineCap = 'butt'; g.lineWidth = lw(1); g.strokeStyle = col(AMBER, 0.62 * al * in3); g.stroke(this.wavePath);
-      if (s.songPos != null) { const n = this.wave.length, at = Math.floor((s.songPos / 15) * n); g.lineWidth = lw(2); g.beginPath(); for (let k = 0; k < 9; k++) { const i = (at - k + n) % n, a = (i / n) * TAU - Math.PI / 2, h = this.wave[i]; g.moveTo(Math.cos(a) * (0.985 - 0.05 * h), Math.sin(a) * (0.985 - 0.05 * h)); g.lineTo(Math.cos(a) * (1.02 + 0.09 * h), Math.sin(a) * (1.02 + 0.09 * h)); } g.strokeStyle = col(HOT, 0.85 * al * in3); g.stroke(); }
-      g.restore();
-      // the bar
-      g.save(); g.rotate(-v.spin * 0.2); g.strokeStyle = col(GOLD, 0.6 * al * in2); g.lineWidth = lw(1); g.stroke(this.stepPath); const st = Math.floor((((b * 4) % 16) + 16) % 16), sa = (st / 16) * TAU - Math.PI / 2; g.lineWidth = lw(2.4); g.strokeStyle = col(HOT, al * in2); g.beginPath(); g.moveTo(Math.cos(sa) * 0.785, Math.sin(sa) * 0.785); g.lineTo(Math.cos(sa) * 0.88, Math.sin(sa) * 0.88); g.stroke();
-      g.lineWidth = lw(0.8); g.strokeStyle = col(EMBER, 0.9 * al * in2); g.beginPath(); g.arc(0, 0, 0.9, 0, TAU); g.moveTo(0.7, 0); g.arc(0, 0, 0.7, 0, TAU); g.stroke(); g.restore();
-      // the chord
-      g.save(); g.rotate(v.spin * 0.12); g.fillStyle = col(GOLD, 0.55 * al * in1); g.fill(this.tonePath);
-      if (this.poly) { const pts = this.poly; for (let k = 0; k < 2; k++) { g.save(); g.rotate(k * Math.PI); g.lineWidth = lw(k ? 0.8 : 1.4); g.strokeStyle = col(k ? AMBER : GOLD, (k ? 0.35 : 0.85) * al * in1); g.beginPath(); pts.forEach((q, i) => { const a = q * (TAU / 12) - Math.PI / 2; i ? g.lineTo(Math.cos(a) * 0.61, Math.sin(a) * 0.61) : g.moveTo(Math.cos(a) * 0.61, Math.sin(a) * 0.61); }); g.closePath(); g.stroke(); g.restore(); } }
-      g.restore();
-      // energy, and the filter outside the ring
-      g.lineCap = 'round'; g.lineWidth = lw(2); g.strokeStyle = col(HOT, 0.9 * al * in1); g.beginPath(); g.arc(0, 0, 0.3, Math.PI / 2 + 0.25, Math.PI / 2 + 0.25 + (TAU - 0.5) * clamp(v.energy, 0.02, 1)); g.stroke(); g.lineWidth = lw(0.8); g.strokeStyle = col(EMBER, 0.8 * al * in1); g.beginPath(); g.arc(0, 0, 0.3, 0, TAU); g.stroke();
-      if (Math.abs(v.filter) > 0.02) { g.lineWidth = lw(2.4); g.strokeStyle = col(HOT, 0.8 * al * in3); g.beginPath(); g.arc(0, 0, 1.17, -Math.PI / 2, -Math.PI / 2 + v.filter * 1.5, v.filter < 0); g.stroke(); }
-      g.restore();
-      this.glow(v.x, v.y, R * (0.36 + 0.3 * s.low), al * (0.1 + 0.3 * s.low));
-    }
     glow(x, y, r, a, c = AMBER) { if (a < 0.004 || r < 1) return; const g = this.l, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col(c, a)); q.addColorStop(0.45, col(c, a * 0.35)); q.addColorStop(1, col(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
     ring(x, y, r, a, w, c = GOLD, from = 0, to = TAU) { if (r <= 0 || a <= 0.003) return; const g = this.l; g.strokeStyle = col(c, a); g.lineWidth = w * this.d; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
 
-    // A caught fist: rings drawn tight, ticking with the repeats, then turning slowly in the freeze.
-    fist(v, s, held) {
-      const d = this.d, R = v.R * 0.62, frozen = smooth(0.8, 1.3, held), div = held < 0.35 ? 2 : 4, step = Math.floor(s.beat * div), ph = s.beat * div - step, a = v.fistA, kick = Math.exp(-ph * 5) * (1 - frozen), g = this.l;
-      const rot = lerp(step * 0.39, s.beat * 0.25, frozen);
-      for (let k = 0; k < 4; k++) { const r = R * (0.42 + 0.19 * k) * (1 + 0.08 * kick); const gap = 0.5 + 0.25 * k; for (let q = 0; q < 2 + k; q++) { const st = rot * (k % 2 ? -1 : 1) + (q * TAU) / (2 + k); this.ring(v.x, v.y, r, a * (0.95 - 0.15 * k), k === 0 ? 2.2 : 1.2, k ? GOLD : HOT, st, st + TAU / (2 + k) - gap * lerp(1, 0.35, frozen)); } }
-      if (frozen > 0) { g.save(); g.translate(v.x, v.y); g.rotate(-rot); g.strokeStyle = col(HOT, 0.5 * a * frozen); g.lineWidth = 1 * d; g.beginPath(); for (let i = 0; i < 48; i++) { const an = (i / 48) * TAU, h = this.wave ? this.wave[(i * 3 + step) % this.wave.length] : 0.4; g.moveTo(Math.cos(an) * R * 1.06, Math.sin(an) * R * 1.06); g.lineTo(Math.cos(an) * R * (1.08 + 0.2 * h), Math.sin(an) * R * (1.08 + 0.2 * h)); } g.stroke(); g.restore(); }
-      this.glow(v.x, v.y, R * 1.1, a * (0.22 + 0.35 * kick));
-    }
     // The held sound: a small body of light between the fingertips.
     orb(v, h, s) {
       const d = this.d, x = v.px, y = v.py, near = v.near, cap = v.cap; if (near < 0.01 && cap < 0.01) return;
@@ -3519,15 +3653,14 @@ registerProcessor('foley-core',P);`;
       if (pts.length < 3) return; const g = this.l, now = this.t; g.lineCap = 'round'; g.lineJoin = 'round';
       for (let pass = 0; pass < 2; pass++) for (let i = 1; i < pts.length - 1; i++) { const p = pts[i], a = Math.pow(clamp01(1 - (now - p.t) / life), 2) * bright; if (a < 0.01) continue; const m0x = (pts[i - 1].x + p.x) / 2, m0y = (pts[i - 1].y + p.y) / 2, m1x = (p.x + pts[i + 1].x) / 2, m1y = (p.y + pts[i + 1].y) / 2; g.strokeStyle = pass ? col(HOT, 0.9 * a) : col(AMBER, 0.2 * a); g.lineWidth = (pass ? w * (0.4 + 0.6 * a) : w * 5) * this.d; g.beginPath(); g.moveTo(m0x, m0y); g.quadraticCurveTo(p.x, p.y, m1x, m1y); g.stroke(); }
     }
-    bridge(a, b, s) {
-      const g = this.l, c = s.charge; { const X = b.x - a.x, Y = b.y - a.y, q = Math.hypot(X, Y) || 1, e = 1.13 * (1 - c), ra = Math.min(a.R * e, q * 0.45) / q, rb = Math.min(b.R * e, q * 0.45) / q; const A = a; a = { x: A.x + X * ra, y: A.y + Y * ra }; b = { x: A.x + X * (1 - rb), y: A.y + Y * (1 - rb) }; } // from rim to rim
-      const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, al = s.bridge; if (al < 0.01) return;
-      for (let j = 0; j < 3; j++) { const amp = lerp(3 + 9 * (j + 1) * 0.6, 3, c) * this.d * (1 + s.low), kk = j + 1, ph = this.t * (0.8 + 0.5 * j) * (1 + 5 * c); g.strokeStyle = col(j ? AMBER : GOLD, al * (j ? 0.4 : 0.75)); g.lineWidth = (j ? 0.9 : 1.4) * this.d; g.beginPath(); for (let i = 0; i <= 28; i++) { const t = i / 28, o = amp * Math.sin(Math.PI * t) * Math.sin(TAU * kk * t + ph), x = a.x + dx * t + nx * o, y = a.y + dy * t + ny * o; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    // Threads from the fingertips to the surface, tuned by the sound: they tighten as a hand moves away.
+    threads(v, h, s) {
+      const g = this.l, d = this.d, B = this.body, m = h.mode, tips = m === 'point' ? [1] : [0, 1, 2, 3, 4], a0 = v.a * (1 - 0.8 * s.chargeV); if (a0 < 0.01) return; g.lineCap = 'round';
+      const line = (x, y, q, a, w, seed) => { const dx = q.x - x, dy = q.y - y, L = Math.hypot(dx, dy) || 1, sag = Math.sin(this.t * (9 + seed) + seed * 2) * (1.5 + 9 * s.bands.mid) * d * Math.min(1, L / (90 * d)), mx = x + dx * 0.55 - (dy / L) * sag + (v.x - x) * 0.1, my = y + dy * 0.55 + (dx / L) * sag + (v.y - y) * 0.1, k = g.createLinearGradient(x, y, q.x, q.y); k.addColorStop(0, col(HOT, a)); k.addColorStop(0.5, col(GOLD, a * 0.45)); k.addColorStop(1, col(AMBER, a * 0.9)); g.strokeStyle = k; g.lineWidth = w * d; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my, q.x, q.y); g.stroke(); this.glow(q.x, q.y, 7 * d, a * 0.8); };
+      for (const i of tips) { const p = v.tips[i], q = B.skin(h.id, p.x, p.y), gap = q ? Math.hypot(q.x - p.x, q.y - p.y) : 0, a = a0 * smooth(0.75, 0.05, gap / this.H); this.glow(p.x, p.y, (q ? 7 : 12) * d, a0 * (q ? 0.55 : 0.8), HOT); if (q && a > 0.01) line(p.x, p.y, q, 0.6 * a, 1.1, i); }
     }
-    charge(m, R, s) {
-      const c = s.chargeV, d = this.d, g = this.l; if (c < 0.02) return; const r = R * lerp(1.05, 0.42, c);
-      this.glow(m.x, m.y, R * (0.7 + 0.9 * c), 0.3 * c + 0.2 * c * this.pulse); this.glow(m.x, m.y, R * 0.3 * c, c, HOT);
-      g.save(); g.translate(m.x, m.y); for (let k = 0; k < 3; k++) { g.save(); g.rotate((k % 2 ? -1 : 1) * this.chargeSpin * (1 + k * 0.35)); const rr = r * (1 + k * 0.22), n = 3 + k; g.lineWidth = (k ? 1 : 1.6) * d; g.strokeStyle = col(k ? GOLD : HOT, c * (0.9 - 0.2 * k)); g.beginPath(); for (let i = 0; i < n; i++) { const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU; g.moveTo(Math.cos(a0) * rr, Math.sin(a0) * rr); g.lineTo(Math.cos(a1) * rr, Math.sin(a1) * rr); } g.moveTo(rr, 0); g.arc(0, 0, rr, 0, TAU); g.stroke(); g.restore(); } g.restore();
+    strand(v, h, s) { // a pinch: the surface is drawn out to the fingers
+      if (v.cap < 0.02 || v.object) return; const q = this.body.skin(h.id, v.px, v.py); if (!q) return; const g = this.l, d = this.d, dx = q.x - v.px, dy = q.y - v.py, L = Math.hypot(dx, dy) || 1; for (let j = 0; j < 3; j++) { const w = (2 + 7 * s.bands.mid) * d * Math.min(1, L / (120 * d)); g.strokeStyle = col(j ? GOLD : HOT, v.cap * (j ? 0.4 : 0.8)); g.lineWidth = (j ? 1 : 1.8) * d; g.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20, o = w * Math.sin(Math.PI * u) * Math.sin(TAU * u * (j + 1) + this.t * (7 + 3 * j)); const x = v.px + dx * u - (dy / L) * o, y = v.py + dy * u + (dx / L) * o; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
     }
 
     // ---------- loops ----------
@@ -3545,6 +3678,16 @@ registerProcessor('foley-core',P);`;
     }
     dots(x, y, r, evs, L, beat, a, c = HOT) { const d = this.d, ph = (((beat % L) + L) % L) / L; for (const e of evs) { const an = (e.b / L) * TAU - Math.PI / 2, near = Math.exp(-(((ph - e.b / L + 1) % 1) * L) * 3), rr = r * (1 + ((e.midi - 72) / 24) * 0.3); this.glow(x + Math.cos(an) * rr, y + Math.sin(an) * rr, (4 + 6 * near) * d, a * (0.75 + 0.25 * near), c); } const pa = ph * TAU - Math.PI / 2, g = this.l; g.strokeStyle = col(HOT, 0.6 * a); g.lineWidth = 1 * d; g.beginPath(); g.moveTo(x + Math.cos(pa) * r * 0.55, y + Math.sin(pa) * r * 0.55); g.lineTo(x + Math.cos(pa) * r * 0.9, y + Math.sin(pa) * r * 0.9); g.stroke(); }
 
+    // ---------- your own hands, cut out of the picture and laid in front of the body, so you see them work it ----------
+    front(g, s, vis) {
+      const list = vis.filter(({ h, v }) => h.L && v.on > 0.02); if (!s.video || s.video.readyState < 2 || !list.length) return;
+      const c = (this.handC = this.handC || document.createElement('canvas')), G = (this.handG = this.handG || c.getContext('2d')), z = 0.5, w = Math.ceil(this.W * z), h = Math.ceil(this.H * z); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      G.setTransform(1, 0, 0, 1, 0, 0); G.globalCompositeOperation = 'source-over'; G.clearRect(0, 0, w, h); G.setTransform(z, 0, 0, z, 0, 0); G.lineCap = G.lineJoin = 'round';
+      for (const { h: q, v } of list) { const L = q.L, late = clamp(s.t - q.seenAt, 0, 0.1), ox = v.palm.mx * late, oy = v.palm.my * late, X = (i) => this.X(L[i]) + ox, Y = (i) => this.Y(L[i]) + oy, S = Math.hypot(X(9) - X(0), Y(9) - Y(0)); G.strokeStyle = G.fillStyle = `rgba(0,0,0,${clamp01(v.on) * smooth(0.17, 0.07, s.engine.every)})`; G.shadowColor = '#000'; G.shadowBlur = S * 0.09 * z; G.beginPath(); // one path: overlaps stay even
+        [0, 1, 5, 9, 13, 17].forEach((i, k) => (k ? G.lineTo(X(i), Y(i)) : G.moveTo(X(i), Y(i)))); G.closePath(); for (const f of [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]]) f.forEach((i, k) => (k ? G.lineTo(X(i), Y(i)) : G.moveTo(X(i), Y(i)))); G.lineWidth = S * 0.17; G.stroke(); G.beginPath(); [0, 1, 5, 9, 13, 17].forEach((i, k) => (k ? G.lineTo(X(i), Y(i)) : G.moveTo(X(i), Y(i)))); G.closePath(); G.fill(); }
+      G.shadowColor = 'transparent'; G.globalCompositeOperation = 'source-atop'; G.globalAlpha = Math.min(1, this.bri * 1.22); if (this.hq && 'filter' in G) G.filter = 'saturate(0.55) contrast(1.1)'; G.translate(this.W, 0); G.scale(-1, 1); G.drawImage(s.video, this.ox, this.oy, this.k * this.va, this.k); G.globalAlpha = 1; if ('filter' in G) G.filter = 'none'; g.drawImage(c, 0, 0, this.W, this.H);
+    }
+
     // ---------- the ghost: the outline of a hand, showing one move, only while nobody is doing it ----------
     ghost(list, a) {
       if (a < 0.01) return; const c = this.ghostC, G = this.ghostG; if (c.width !== this.W || c.height !== this.H) { c.width = this.W; c.height = this.H; } G.clearRect(0, 0, c.width, c.height);
@@ -3559,58 +3702,62 @@ registerProcessor('foley-core',P);`;
     // s: { video, engine, performer, now (audio clock), beat, songPos, chord, bands, dt, paused, ghost:{hands, a, orb}, events, dropAt }
     draw(s) {
       this.resize(s.video ? s.video.videoWidth / s.video.videoHeight : 0); const { g, l, W, H, d } = this, dt = s.dt, E = s.engine, out = E.out; this.t += dt; s.low = s.bands.low; if (s.performer) s.performer.view = this.view;
-      if (dt > 0) { this.fps += 0.04 * (1 / dt - this.fps); this.quality = lerp(this.quality, this.fps > 50 ? 1 : this.fps > 38 ? 0.7 : 0.35, 0.02); this.cap = this.quality > 0.6 ? MAXP : 350; }
+      if (dt > 0) { this.fps += 0.04 * (1 / dt - this.fps); this.quality = lerp(this.quality, this.fps > 50 ? 1 : this.fps > 38 ? 0.7 : 0.35, 0.02); this.cap = this.quality > 0.6 ? MAXP : 350; if (this.hq ? this.quality < 0.42 : this.quality > 0.85) this.hq = !this.hq; this.soft = lerp(this.soft == null ? 1 : this.soft, this.hq ? 1 : 0, ease(dt, 0.6)); }
       this.pulse = s.paused ? 0 : Math.exp(-(((s.beat % 1) + 1) % 1) * 7);
       // chord figure morphs to the new harmony
       if (s.chord) { const key = s.chord.join(); if (key !== this.ckey) { this.ckey = key; const want = s.chord.slice().sort((a, b) => a - b); this.pTo = want; if (!this.poly || this.poly.length !== want.length) { const old = this.poly || want; this.poly = want.map((_, i) => old[i % old.length]); } } const q = ease(dt, 0.11); this.poly = this.poly.map((p, i) => { let dd = this.pTo[i] - p; if (dd > 6) dd -= 12; if (dd < -6) dd += 12; return p + dd * q; }); }
       // camera
-      g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const bri = s.paused ? 0.22 : 0.56; this.bri = lerp(this.bri, bri, ease(dt, 0.12));
-      if (s.video && s.video.readyState >= 2) { g.save(); g.translate(W, 0); g.scale(-1, 1); if (this.quality > 0.5 && 'filter' in g) g.filter = 'saturate(0.45) contrast(1.12)'; g.globalAlpha = this.bri; g.drawImage(s.video, this.ox, this.oy, this.k * this.va, this.k); g.restore(); g.globalAlpha = 1; }
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const bri = s.paused ? 0.2 : 0.46; this.bri = lerp(this.bri, bri, ease(dt, 0.12));
+      if (s.video && s.video.readyState >= 2) { g.save(); g.translate(W, 0); g.scale(-1, 1); if (this.hq && 'filter' in g) g.filter = 'saturate(0.4) contrast(1.1)'; g.globalAlpha = this.bri; g.drawImage(s.video, this.ox, this.oy, this.k * this.va, this.k); g.restore(); g.globalAlpha = 1; }
       if (!this.vig) { const v = g.createRadialGradient(W / 2, H * 0.48, H * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.56); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.82)'); this.vig = v; } g.fillStyle = this.vig; g.fillRect(0, 0, W, H);
 
       l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); l.globalCompositeOperation = 'lighter';
       // hands
-      const seen = new Set(), vis = [], cs = (this.chargeV = lerp(this.chargeV || 0, out.charge, ease(dt, 0.07))); s.chargeV = cs; this.chargeSpin = (this.chargeSpin || 0) + dt * (0.16 + 7 * cs * cs);
+      const seen = new Set(), vis = [], cs = (this.chargeV = lerp(this.chargeV || 0, out.charge, ease(dt, 0.09))), wall = s.t, Glide = FS.airdj.Glide; s.chargeV = cs;
       for (const h of E.hands) {
-        seen.add(h.id); const x = this.X(h), y = this.Y(h), R = clamp(h.S * this.k * 1.5, 60 * d, 0.27 * H); let v = this.hands.get(h.id);
-        if (!v) { v = { x, y, R, a: 0, open: 0, grow: 1, spin: Math.random() * TAU, roll: h.roll, squash: 1, px: x, py: y, near: 0, cap: 0, hit: 0, arp: 0, fistA: 0, trail: [], ptrail: [], energy: 0.5, filter: 0, born: this.t }; this.hands.set(h.id, v); }
-        const lead = 0.018; // a touch of prediction hides the camera's lag
-        const tx = x + clamp(h.vx * lead, -0.02, 0.02) * this.k, ty = y + clamp(h.vy * lead, -0.02, 0.02) * this.k, q = ease(dt, 0.032); v.vx = (tx - v.x) * q / Math.max(1e-3, dt); v.vy = (ty - v.y) * q / Math.max(1e-3, dt); v.x += (tx - v.x) * q; v.y += (ty - v.y) * q; v.R += (R - v.R) * ease(dt, 0.1); v.roll += (h.roll - v.roll) * ease(dt, 0.07); v.squash += (clamp(h.facing || 1, 0.5, 1) - v.squash) * ease(dt, 0.07);
-        const m = h.mode, gone = h.missing ? 0 : 1, isOpen = m === 'open' || (m === 'none' && h.open01 > 0.55);
-        v.a = lerp(v.a, gone * (m === 'pinch' ? 0.3 : m === 'point' ? 0.12 : m === 'fist' ? 0 : isOpen ? 1 : 0.4) * (1 - 0.85 * cs), ease(dt, gone ? 0.06 : 0.12)); v.open = Math.min(1, v.open + dt / 0.38); v.grow = lerp(v.grow, (0.34 + 0.66 * smooth(0.05, 0.85, m === 'pinch' ? 0.55 : h.open01)) * (1 + 0.05 * Math.sin(Math.min(1, v.open) * Math.PI) * (v.open < 1 ? 1 : 0)), ease(dt, 0.045)); v.spin += dt * (s.paused ? 0 : 0.21 + 0.5 * out.energy + 5 * cs); v.energy = lerp(v.energy, out.energy, ease(dt, 0.04)); v.filter = lerp(v.filter, m === 'open' ? out.filter : 0, ease(dt, 0.05));
-        const ppx = this.X(h.pinchPoint), ppy = this.Y(h.pinchPoint), pq = ease(dt, 0.018); v.px += (ppx - v.px) * pq; v.py += (ppy - v.py) * pq; const p = s.performer && s.performer.players.get(h.id);
-        v.near = lerp(v.near, m === 'fist' || m === 'point' || h.missing ? 0 : clamp01((0.75 - h.ratio) / 0.47), ease(dt, 0.04)); v.cap = lerp(v.cap, m === 'pinch' && !(p && p.kind === 'object') ? 1 : 0, ease(dt, m === 'pinch' ? 0.02 : 0.07)); v.arp = lerp(v.arp, p && p.arp ? 1 : 0, ease(dt, 0.12)); v.hit *= Math.exp(-dt * 9); v.fistA = lerp(v.fistA, m === 'fist' ? 1 : 0, ease(dt, m === 'fist' ? 0.03 : 0.09));
+        seen.add(h.id); const x = this.X(h), y = this.Y(h), R = clamp(h.S * this.k * 1.5, 60 * d, 0.27 * H), at = h.seenAt, tipAt = (i) => (h.L ? { x: this.X(h.L[i]), y: this.Y(h.L[i]) } : { x, y }), pp = { x: this.X(h.pinchPoint), y: this.Y(h.pinchPoint) }; let v = this.hands.get(h.id);
+        if (!v) { v = { R, a: 0, near: 0, cap: 0, hit: 0, arp: 0, fistA: 0, trail: [], ptrail: [], palm: new Glide(x, y, at), pin: new Glide(pp.x, pp.y, at), tips: [4, 8, 12, 16, 20].map((i) => { const p = tipAt(i); return new Glide(p.x, p.y, at); }) }; this.hands.set(h.id, v); }
+        v.palm.see(x, y, at); v.pin.see(pp.x, pp.y, at); v.palm.step(dt, wall); v.pin.step(dt, wall); [4, 8, 12, 16, 20].forEach((id, i) => { const p = tipAt(id); v.tips[i].see(p.x, p.y, at); v.tips[i].step(dt, wall); });
+        v.x = v.palm.x; v.y = v.palm.y; v.vx = v.palm.vx; v.vy = v.palm.vy; v.px = v.pin.x; v.py = v.pin.y; v.R += (R - v.R) * ease(dt, 0.12);
+        const m = h.mode, gone = h.missing ? 0 : 1, p = s.performer && s.performer.players.get(h.id), tip = v.tips[1]; v.object = !!(p && p.kind === 'object');
+        v.a = lerp(v.a, gone * (m === 'pinch' ? 0.12 : m === 'fist' ? 0 : 1), ease(dt, gone ? 0.09 : 0.16)); v.on = lerp(v.on || 0, gone, ease(dt, gone ? 0.12 : 0.22));
+        v.near = lerp(v.near, m === 'fist' || m === 'point' || h.missing ? 0 : clamp01((0.75 - h.ratio) / 0.47), ease(dt, 0.05)); v.cap = lerp(v.cap, m === 'pinch' && !v.object ? 1 : 0, ease(dt, m === 'pinch' ? 0.03 : 0.1)); v.arp = lerp(v.arp, p && p.arp ? 1 : 0, ease(dt, 0.14)); v.hit *= Math.exp(-dt * 9); v.fistA = lerp(v.fistA, m === 'fist' ? 1 : 0, ease(dt, m === 'fist' ? 0.05 : 0.12));
         if (m === 'fist') v.fistAt = v.fistAt == null ? this.t : v.fistAt; else if (v.fistA < 0.05) v.fistAt = null;
-        if (m === 'pinch') v.ptrail.push({ x: v.px, y: v.py, t: this.t }); if (m === 'point') { const tx2 = this.X(h.tip), ty2 = this.Y(h.tip); v.trail.push({ x: tx2, y: ty2, t: this.t }); this.glow(tx2, ty2, 16 * d, 0.7, HOT); }
-        const spd = h.speed || 0; if (!s.paused && !h.missing && h.L) { const rate = clamp(4 + 60 * (m === 'point' ? h.tipSpeed : spd) + 14 * this.pulse + 45 * cs, 0, 120) * this.quality * (m === 'fist' ? 0.4 : 1); let n = rate * dt; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); for (let i = 0; i < n; i++) { let sx, sy, rx, ry; if (m === 'point') { sx = this.X(h.tip); sy = this.Y(h.tip); rx = Math.random() - 0.5; ry = Math.random() - 0.5; } else if (m === 'pinch') { sx = v.px; sy = v.py; rx = Math.random() - 0.5; ry = Math.random() - 0.5; } else { const a = Math.random() * TAU; rx = Math.cos(a); ry = Math.sin(a) * v.squash; sx = v.x + rx * v.R * v.grow; sy = v.y + ry * v.R * v.grow; } this.spark(sx, sy, 0.35 * v.vx + rx * (30 + Math.random() * 60) * d - ry * 60 * d, 0.35 * v.vy + ry * (30 + Math.random() * 60) * d + rx * 60 * d, 0.18 + Math.random() * 0.45, 1, Math.random()); } }
+        if (m === 'pinch') v.ptrail.push({ x: v.px, y: v.py, t: this.t }); if (m === 'point') { v.trail.push({ x: tip.x, y: tip.y, t: this.t }); this.glow(tip.x, tip.y, 16 * d, 0.7, HOT); }
+        if (!s.paused && gone && h.L) { // dust comes off where the surface is being worked
+          const px = m === 'pinch' ? v.px : m === 'point' ? tip.x : v.x, py = m === 'pinch' ? v.py : m === 'point' ? tip.y : v.y, sk = this.body.skin(h.id, px, py), on = sk || { x: px, y: py }, gap = sk ? Math.hypot(sk.x - px, sk.y - py) / H : 0, rate = clamp(70 * Math.hypot(v.vx, v.vy) / H, 0, 90) * smooth(0.35, 0, gap) * this.quality * (m === 'fist' ? 0 : 1); let n = rate * dt; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+          for (let i = 0; i < n; i++) this.spark(on.x + (Math.random() - 0.5) * v.R * 0.5, on.y + (Math.random() - 0.5) * v.R * 0.5, 0.4 * v.vx + (Math.random() - 0.5) * 90 * d, 0.4 * v.vy + (Math.random() - 0.5) * 90 * d, 0.25 + Math.random() * 0.5, 1, Math.random());
+        }
         vis.push({ h, v });
       }
-      for (const [id, v] of this.hands) if (!seen.has(id)) { v.a *= Math.exp(-dt * 9); v.fistA *= Math.exp(-dt * 9); v.cap *= Math.exp(-dt * 9); v.near = 0; v.grow *= 1 + dt * 0.8; if (v.a + v.fistA + v.cap < 0.01 && this.t - ((v.trail[v.trail.length - 1] || {}).t || 0) > 0.7) this.hands.delete(id); }
+      for (const [id, v] of this.hands) if (!seen.has(id)) { v.a *= Math.exp(-dt * 7); v.fistA *= Math.exp(-dt * 7); v.cap *= Math.exp(-dt * 7); v.near = 0; if (v.a + v.fistA + v.cap < 0.01 && this.t - ((v.trail[v.trail.length - 1] || {}).t || 0) > 0.7) this.hands.delete(id); }
       // notes appear where they were played
-      if (s.performer) for (const f of s.performer.flares) if (!f.drawn && f.at <= s.now) { f.drawn = true; const x = this.X(f), y = this.Y(f); this.nodes.push({ x, y, t: this.t, v: f.vel }); const v = this.hands.get(f.id); if (v) v.hit = 1; this.burst(x, y, 5 + 6 * f.vel, 90); }
+      if (s.performer) for (const f of s.performer.flares) if (!f.drawn && f.at <= s.now) { f.drawn = true; const x = this.X(f), y = this.Y(f); this.nodes.push({ x, y, t: this.t, v: f.vel }); this.body.kick(2.6 * f.vel, x, y, 0.3); const v = this.hands.get(f.id); if (v) v.hit = 1; this.burst(x, y, 5 + 6 * f.vel, 90); }
       this.nodes = this.nodes.filter((n) => this.t - n.t < 0.9); for (const n of this.nodes) { const u = (this.t - n.t) / 0.9, a = Math.pow(1 - u, 2); this.glow(n.x, n.y, (5 + 4 * n.v) * d, a, HOT); this.ring(n.x, n.y, (5 + 26 * expo(u)) * d, a * 0.6, 1); }
-      for (const v of this.hands.values()) { this.trail((v.trail = v.trail.filter((p) => this.t - p.t < 0.65)), 0.65, 2.6, 1); this.trail((v.ptrail = v.ptrail.filter((p) => this.t - p.t < 0.32)), 0.32, 1.8, 0.9); this.mandala(v, s); if (v.fistA > 0.01) this.fist(v, s, v.fistAt == null ? 0 : this.t - v.fistAt); }
-      for (const { h, v } of vis) this.orb(v, h, s);
-      // two hands
-      let pull = null; const op = vis.filter((q) => !q.h.missing), pair = op.length === 2 && (out.two || cs > 0.02); this.br = lerp(this.br || 0, pair ? 1 : 0, ease(dt, 0.12)); s.bridge = this.br * (1 - 0.5 * cs); s.charge = cs;
-      if (op.length === 2) { this.mid.x = lerp(this.mid.x || (op[0].v.x + op[1].v.x) / 2, (op[0].v.x + op[1].v.x) / 2, ease(dt, 0.04)); this.mid.y = lerp(this.mid.y || (op[0].v.y + op[1].v.y) / 2, (op[0].v.y + op[1].v.y) / 2, ease(dt, 0.04)); this.mid.R = (op[0].v.R + op[1].v.R) / 2; this.bridge(op[0].v, op[1].v, s); }
-      if (cs > 0.02) { this.charge(this.mid, this.mid.R || 90 * d, s); pull = { x: this.mid.x, y: this.mid.y, f: 2600 * cs * d }; const n = cs * 3 * this.quality; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = (0.16 + 0.3 * Math.random()) * H; this.spark(this.mid.x + Math.cos(a) * r, this.mid.y + Math.sin(a) * r, -Math.sin(a) * 120 * d, Math.cos(a) * 120 * d, 0.35 + Math.random() * 0.3, 1, Math.random()); } }
+      for (const v of this.hands.values()) { this.trail((v.trail = v.trail.filter((p) => this.t - p.t < 0.65)), 0.65, 2.6, 1); this.trail((v.ptrail = v.ptrail.filter((p) => this.t - p.t < 0.32)), 0.32, 1.8, 0.9); if (v.fistA > 0.01) this.glow(v.x, v.y, v.R * 0.7, v.fistA * (0.25 + 0.3 * this.pulse)); }
+      for (const { h, v } of vis) { this.threads(v, h, s); this.strand(v, h, s); this.orb(v, h, s); }
+      // the body
+      const B = this.body, held = vis.filter((q) => q.h.mode === 'fist' && !q.h.missing), since = held.reduce((m, q) => Math.max(m, this.t - (q.v.fistAt == null ? this.t : q.v.fistAt)), 0), frozen = smooth(0.8, 1.3, since); this.fz = lerp(this.fz || 0, held.length ? frozen : 0, ease(dt, 0.1));
+      if (held.length && frozen < 0.5) this.step = Math.floor(s.beat * (since < 0.35 ? 2 : 4)) % 512; this.look = lerp(this.look == null ? 0.5 : this.look, out.energy, ease(dt, 0.08)); this.tone = lerp(this.tone || 0, out.filter, ease(dt, 0.08));
+      B.update({ W, H, dt, beat: s.beat, energy: this.look, filter: this.tone, charge: cs, paused: s.paused, bands: s.bands, chord: this.poly, fist: held.length ? 1 : 0, frozen: this.fz, step: this.step || 0, hands: vis.map(({ h, v }) => ({ id: h.id, x: v.x, y: v.y, R: v.R, mode: h.mode, on: v.on * (h.missing ? 0.5 : 1), px: v.px, py: v.py, tx: v.tips[1].x, ty: v.tips[1].y, grab: v.object })) });
+      let pull = null; if (cs > 0.02) { this.glow(B.cx.x, B.cy.x, B.R.x * (1 + 0.8 * cs), 0.16 * cs + 0.1 * cs * this.pulse); pull = { x: B.cx.x, y: B.cy.x, f: 2600 * cs * d }; const n = cs * 3 * this.quality; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = (0.16 + 0.3 * Math.random()) * H; this.spark(B.cx.x + Math.cos(a) * r, B.cy.x + Math.sin(a) * r, -Math.sin(a) * 120 * d, Math.cos(a) * 120 * d, 0.35 + Math.random() * 0.3, 1, Math.random()); } }
       // pause ring
       if (E.pauseP > 0.12) for (const { v } of vis) this.ring(v.x, v.y, v.R * 0.95, 0.95, 2.4, HOT, -Math.PI / 2, -Math.PI / 2 + TAU * E.pauseP);
       if (s.performer) this.loops(s.performer, s);
       // events
       for (const e of E.events) {
         if (e.type === 'drop') { const m = e.mid ? { x: this.X(e.mid), y: this.Y(e.mid) } : { x: W / 2, y: H / 2 }, dirs = (e.hands || []).map((h) => ({ x: h.vx || Math.random() - 0.5, y: h.vy || Math.random() - 0.5 })); this.burst(m.x, m.y, 160, 520, dirs.length ? dirs : null); this.waves.push({ x: m.x, y: m.y, t: this.t, big: 0 }); this.dropAt = s.dropAt; this.dropPos = m; }
-        if (e.type === 'swipe') { const v = this.hands.get(e.hand.id), a = Math.atan2(e.vy, e.vx); if (v) { for (let i = 0; i < 70 * this.quality; i++) { const q = a + (Math.random() - 0.5) * 0.7, sp = (260 + Math.random() * 620) * d, o = (Math.random() - 0.5) * v.R * 1.6; this.spark(v.x - Math.sin(a) * o, v.y + Math.cos(a) * o, Math.cos(q) * sp, Math.sin(q) * sp, 0.25 + Math.random() * 0.4, 1, Math.random()); } } }
-        if (e.type === 'unfist') { const v = this.hands.get(e.hand.id); if (v && !e.lost) { this.burst(v.x, v.y, 40, 240); v.open = 0.25; } }
+        if (e.type === 'swipe') { const v = this.hands.get(e.hand.id), a = Math.atan2(e.vy, e.vx); this.body.shove(Math.cos(a) * H * 0.9, Math.sin(a) * H * 0.9, 7 * Math.cos(a)); if (v) { this.body.kick(-3, v.x, v.y, 0.6); for (let i = 0; i < 70 * this.quality; i++) { const q = a + (Math.random() - 0.5) * 0.7, sp = (260 + Math.random() * 620) * d, o = (Math.random() - 0.5) * v.R * 1.6; this.spark(v.x - Math.sin(a) * o, v.y + Math.cos(a) * o, Math.cos(q) * sp, Math.sin(q) * sp, 0.25 + Math.random() * 0.4, 1, Math.random()); } } }
+        if (e.type === 'unfist') { const v = this.hands.get(e.hand.id); if (v && !e.lost) { this.burst(v.x, v.y, 40, 240); this.body.kick(2.4); } }
       }
-      if (this.dropAt && s.now >= this.dropAt) { this.waves.push({ x: this.dropPos.x, y: this.dropPos.y, t: this.t, big: 1 }); this.burst(this.dropPos.x, this.dropPos.y, 120, 760); this.dropAt = null; }
+      if (this.dropAt && s.now >= this.dropAt) { this.body.burst(); this.waves.push({ x: this.dropPos.x, y: this.dropPos.y, t: this.t, big: 1 }); this.burst(this.dropPos.x, this.dropPos.y, 120, 760); this.dropAt = null; }
       this.waves = this.waves.filter((w) => this.t - w.t < (w.big ? 1.3 : 0.6)); for (const w of this.waves) { const u = (this.t - w.t) / (w.big ? 1.3 : 0.6), r = expo(u) * (w.big ? Math.hypot(W, H) * 0.62 : H * 0.22), a = Math.pow(1 - u, 1.6); this.ring(w.x, w.y, r, a * 0.95, w.big ? 2.5 : 1.6, HOT); if (w.big && !this.reduced) { this.ring(w.x, w.y, r * 0.93, a * 0.4, 1); this.glow(w.x, w.y, H * 0.3 * (0.5 + expo(u)), 0.45 * a * a * a); } }
       this.particles(dt, pull);
       if (s.ghost && s.ghost.a > 0.01) { this.ghost(s.ghost.hands, 0.3 * s.ghost.a); for (const o of s.ghost.orbs || []) { this.glow(this.X(o), this.Y(o), (o.r || 20) * d, 0.55 * s.ghost.a * o.a, o.r > 30 ? AMBER : HOT); } }
       // composite with bloom
-      g.globalCompositeOperation = 'lighter'; g.drawImage(this.light, 0, 0); const levels = this.quality > 0.5 ? 3 : 2; let src = this.light;
-      for (let i = 0; i < levels; i++) { const b = this.b[i]; b.g.globalCompositeOperation = 'copy'; b.g.imageSmoothingQuality = 'medium'; b.g.drawImage(src, 0, 0, b.c.width, b.c.height); src = b.c; } g.imageSmoothingQuality = 'high'; for (let i = 0; i < levels; i++) { g.globalAlpha = [0.55, 0.6, 0.65][i]; g.drawImage(this.b[i].c, 0, 0, W, H); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      const sh = g.createRadialGradient(B.cx.x, B.cy.x, B.R.x * 0.6, B.cx.x, B.cy.x, B.R.x * 2.1); sh.addColorStop(0, `rgba(0,0,0,${0.55 * B.dim})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H); B.draw(g, W, H, d, { songPos: s.songPos || 0, energy: this.look, paused: s.paused }, this.hq ? 1 : 0.6); this.front(g, s, vis);
+      g.globalCompositeOperation = 'lighter'; g.drawImage(this.light, 0, 0); const levels = 3; let src = this.light;
+      for (let i = 0; i < levels; i++) { const b = this.b[i]; b.g.globalCompositeOperation = 'copy'; b.g.imageSmoothingQuality = 'medium'; b.g.drawImage(src, 0, 0, b.c.width, b.c.height); if (!i && B.gl) { b.g.globalCompositeOperation = 'lighter'; b.g.globalAlpha = 0.3; b.g.drawImage(B.c, 0, 0, b.c.width, b.c.height); b.g.globalAlpha = 1; } src = b.c; } g.imageSmoothingQuality = 'high'; for (let i = 0; i < levels; i++) { g.globalAlpha = [0.5, 0.5, 0.35 + 0.2 * this.soft][i]; g.drawImage(this.b[i].c, 0, 0, W, H); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
   }
   FS.airdj = Object.assign(FS.airdj || {}, { Ritual });
@@ -3725,8 +3872,8 @@ registerProcessor('foley-core',P);`;
   }
 
   // ---------- frame ----------
-  function frame() {
-    if (!A.open) return; A.raf = requestAnimationFrame(frame); const t = performance.now() / 1000, dt = A.last ? Math.min(0.1, t - A.last) : 0.016; A.last = t; const S = app.S, live = S.live, ctx = live.ctx, now = ctx.currentTime;
+  function frame(ts) { // ts is the screen's own clock: steadier than asking for the time
+    if (!A.open) return; A.raf = requestAnimationFrame(frame); const t = performance.now() / 1000, dt = A.last && ts / 1000 > A.last ? Math.min(0.1, ts / 1000 - A.last) : 0.016; A.last = ts / 1000; const S = app.S, live = S.live, ctx = live.ctx, now = ctx.currentTime;
     if (S.song !== A.song) bind();
     A.fx.resize(A.cam && A.video.videoWidth ? A.video.videoWidth / A.video.videoHeight : 0);
     let dets = null, at = t; if (A.dets) { dets = A.dets; at = Math.max(A.detAt, A.fedAt || 0); A.dets = null; }
@@ -3737,7 +3884,7 @@ registerProcessor('foley-core',P);`;
     for (const k of A.extra) { if (k === 'pause') A.engine.setPaused(!A.engine.paused, t); if (k === 'drop' && !A.engine.paused) { const V = A.fx.view; A.engine.events.push({ type: 'charge' }, { type: 'drop', mid: { x: (V.x0 + V.x1) / 2, y: 0.5 }, hands: [] }); } } A.extra.length = 0;
     A.perf.step(A.engine, now);
     const heard = now - (ctx.outputLatency || ctx.baseLatency || 0), pos = A.clock.songTime(heard);
-    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
+    A.fx.draw({ video: A.cam && A.video.readyState >= 2 ? A.video : null, engine: A.engine, performer: A.perf, now: heard, beat: A.clock.beatAt(heard), songPos: pos, chord: A.perf.h.chordAt(heard), bands: live.bands(), dt, t, paused: A.engine.paused, ghost: hint(t, dt), dropAt: A.perf.dropPending });
     $('ad-progress').style.transform = `scaleX(${(pos / 15).toFixed(4)})`; if (A.take) { const s = Math.floor((performance.now() - A.take.t0) / 1000); if (s !== A.take.s) { A.take.s = s; $('ad-take').textContent = `Save take ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } }
   }
 

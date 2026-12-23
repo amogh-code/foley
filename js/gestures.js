@@ -356,7 +356,7 @@
 
     // Continuous control. A hand that appears takes over from where the music already is, then eases to its true height.
     steer(t) {
-      const o = this.out, T = this.two;
+      const o = this.out, T = this.two, dt = clamp(t - (this.steeredAt == null ? t : this.steeredAt), 0, 0.1); this.steeredAt = t;
       const usable = this.hands.filter((h) => t - h.seenAt < this.slack && h.stable >= G.stableFor);
       const open = usable.filter((h) => h.mode === 'open');
       const anyone = this.hands.some((h) => t - h.seenAt <= Math.max(G.lostControl, this.slack));
@@ -377,7 +377,7 @@
         }
         this.held.energy = e;
         this.held.filter = o.two ? 0 : deadzone(x, 0.1);
-      } else if (!anyone) { this.held.energy = 0.5; this.held.filter = 0; }
+      } else if (!anyone && !this.paused) { const k = 1 - Math.exp(-dt / 5); this.held.energy += (0.5 - this.held.energy) * k; this.held.filter -= this.held.filter * k; if (Math.abs(this.held.filter) < 0.02) this.held.filter = 0; } // let go and it keeps its shape, then settles
       for (const h of this.hands) if (h.mode !== 'open') { h.ox = null; h.rest = null; h.fRaw = 0; }
       o.energy = this.held.energy; o.filter = this.held.filter;
       if (!o.two && T.state === 'free') o.expansion = 0.5;

@@ -103,21 +103,22 @@
     }
     controls(o, now, { playing = false } = {}) {
       if (now < this.quietUntil) return; // a drop is landing
-      const e = (o.energy - 0.5) * 2, up = Math.max(0, e), dn = Math.max(0, -e), c = o.charge || 0, x = o.filter || 0, two = o.two, k = o.expansion;
+      const e = (o.energy - 0.5) * 2, up = Math.max(0, e), dn = Math.max(0, -e), c = o.charge || 0, x = o.filter || 0, k = o.expansion, st = clamp(now - (this.ctlAt == null ? now - 1 : this.ctlAt), 0, 1); this.ctlAt = now;
+      const w = (this.wide = (this.wide || 0) + ((o.two ? 1 : 0) - (this.wide || 0)) * (1 - Math.exp(-st / 0.18))), mix = (one, both) => lerp(one, both, w); // one hand to two is a glide
       // the mix protects itself: if the limiter works hard, extras step back before the song does
       this.hot = this.gr > 4 ? Math.min(1, this.hot + 0.02) : Math.max(0, this.hot - 0.01);
       const lpE = 19500 * Math.pow(850 / 19500, Math.pow(dn, 1.15)), lpF = 19500 * Math.pow(480 / 19500, Math.max(0, -x)), lp = Math.min(lpE, lpF);
       const hp = Math.max(22 * Math.pow(1100 / 22, Math.max(0, x)), 22 * Math.pow(420 / 22, c)), q = 20 * Math.log10(0.707 + 0.5 * Math.abs(x));
       this.to('lp1', this.lp1.frequency, lp, 0.018); this.to('lp2', this.lp2.frequency, lp, 0.018); this.to('hp1', this.hp1.frequency, hp, 0.018); this.to('hp2', this.hp2.frequency, hp, 0.018);
       this.to('q1', this.lp2.Q, x < 0 ? q : -3, 0.035); this.to('q2', this.hp2.Q, x > 0 ? q : -3, 0.035);
-      let bass = two ? lerp(-5, 1.5, k) : dn * 1.2 + up * 0.8; if (this.gr > 3) bass = Math.min(bass, 0); bass -= 12 * c + 1.5 * this.hot;
-      this.to('bass', this.shelf.gain, bass, 0.065); this.to('mud', this.mud.gain, -2.5 * clamp(bass / 1.5, 0, 1), 0.065); this.to('air', this.air.gain, 4.5 * up + (two ? 2 * k : 0), 0.04);
-      this.to('side', this.side.gain, lerp(two ? lerp(0.65, 1.25, k) : 1 + 0.12 * up, 0.35, c), 0.05);
-      const v = Math.max(two ? db(lerp(-26, -11, k)) : 0, up > 0.05 ? db(lerp(-34, -14, up)) : 0, c > 0.02 ? db(lerp(-30, -8, c)) : 0) * db(-6 * this.hot); this.to('verb', this.verbSend.gain, v, 0.04);
+      let bass = mix(dn * 1.2 + up * 0.8, lerp(-5, 1.5, k)); if (this.gr > 3) bass = Math.min(bass, 0); bass -= 12 * c + 1.5 * this.hot;
+      this.to('bass', this.shelf.gain, bass, 0.065); this.to('mud', this.mud.gain, -2.5 * clamp(bass / 1.5, 0, 1), 0.065); this.to('air', this.air.gain, 4.5 * up + 2 * k * w, 0.04);
+      this.to('side', this.side.gain, lerp(mix(1 + 0.12 * up, lerp(0.65, 1.25, k)), 0.35, c), 0.05);
+      const v = Math.max(w * db(lerp(-26, -11, k)), up > 0.05 ? db(lerp(-34, -14, up)) : 0, c > 0.02 ? db(lerp(-30, -8, c)) : 0) * db(-6 * this.hot); this.to('verb', this.verbSend.gain, v, 0.04);
       const T = this.trim || 1, duck = playing ? -7 : 0;
       this.to('kick', this.ch.kick.gain, T, 0.03); this.to('drums', this.ch.drums.gain, T * db(1.5 * up - 6 * c), 0.05);
-      this.to('atmosphere', this.ch.atmosphere.gain, T * db((two ? lerp(-12, 2, k) : 3 * up) - 3 * c), 0.06);
-      this.to('melody', this.ch.melody.gain, T * db(duck + (two ? lerp(-3, 0, k) : 0)), playing ? 0.012 : 0.2);
+      this.to('atmosphere', this.ch.atmosphere.gain, T * db(mix(3 * up, lerp(-12, 2, k)) - 3 * c), 0.06);
+      this.to('melody', this.ch.melody.gain, T * db(duck + w * lerp(-3, 0, k)), playing ? 0.012 : 0.2);
       this.to('flat', this.ch.flat.gain, playing ? db(-2.5) : 1, playing ? 0.02 : 0.2); this.to('carve', this.carve.gain, playing ? -3 : 0, playing ? 0.012 : 0.14);
       this.to('loops', this.loops.gain, 0.9 * db((playing ? -2.5 : 0) - 3 * this.hot), 0.08); this.to('notes', this.notes.gain, db(-2 * this.hot), 0.08);
       if (this.ten) { const w = c * c; this.to('ten', this.ten.g.gain, 1.0 * w, 0.06); }
