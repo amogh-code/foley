@@ -171,6 +171,8 @@
       const sh = g.createRadialGradient(B.cx.x, B.cy.x, B.R.x * 0.6, B.cx.x, B.cy.x, B.R.x * 2.1); sh.addColorStop(0, `rgba(0,0,0,${0.55 * B.dim})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H); B.draw(g, W, H, d, { songPos: s.songPos || 0, energy: this.look, paused: s.paused }, this.hq ? 1 : 0.6); this.front(g, s, vis);
       g.globalCompositeOperation = 'lighter'; g.drawImage(this.light, 0, 0); const levels = 3; let src = this.light;
       for (let i = 0; i < levels; i++) { const b = this.b[i]; b.g.globalCompositeOperation = 'copy'; b.g.imageSmoothingQuality = 'medium'; b.g.drawImage(src, 0, 0, b.c.width, b.c.height); if (!i && B.gl) { b.g.globalCompositeOperation = 'lighter'; b.g.globalAlpha = 0.3; b.g.drawImage(B.c, 0, 0, b.c.width, b.c.height); b.g.globalAlpha = 1; } src = b.c; } g.imageSmoothingQuality = 'high'; for (let i = 0; i < levels; i++) { g.globalAlpha = [0.5, 0.5, 0.35 + 0.2 * this.soft][i]; g.drawImage(this.b[i].c, 0, 0, W, H); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      // the credit is part of the picture, so saved takes carry it
+      g.font = `500 ${13 * d}px Inter, -apple-system, 'Helvetica Neue', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText('Built by Amogh Sai Krishnan', 32 * d, H - 26 * d);
     }
   }
   FS.airdj = Object.assign(FS.airdj || {}, { Ritual });
