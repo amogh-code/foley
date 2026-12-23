@@ -212,10 +212,22 @@
 
   // On a page that scrolls, the credit shows at the top and the end, and stays out of the way between.
   // On a phone, inside a tool, it waits for the end: the bottom of the screen belongs to the controls.
+  // It also steps aside, on a phone, for any button or text it would sit on.
   let tucked = false;
+  function covers() {
+    if (!credit) return false;
+    const c = credit.getBoundingClientRect(), y0 = Math.min(c.top, innerHeight - R * 2);
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+      const e = document.elementsFromPoint(c.left + c.width * (i + 0.5) / 5, y0 + (c.bottom - y0) * (j + 0.5) / 3).find(e => e !== host);
+      if (!e) continue;
+      if (e.closest('button,a,input,select,textarea,label,[role=button],[role=slider],[tabindex="0"]')) return true;
+      for (const n of e.childNodes) if (n.nodeType === 3 && n.data.trim()) return true;
+    }
+    return false;
+  }
   function tuck() {
     const s = document.scrollingElement || document.documentElement, room = s.scrollHeight - innerHeight;
-    const was = box.classList.contains('tucked'), now = tucked || (room > 160 && (s.scrollTop > 60 || (playing && innerWidth < 600)) && s.scrollTop < room - 60);
+    const was = box.classList.contains('tucked'), now = tucked || (playing && innerWidth < 600 && covers()) || (room > 160 && (s.scrollTop > 60 || (playing && innerWidth < 600)) && s.scrollTop < room - 60);
     box.classList.toggle('tucked', now); if (was && !now) look();
   }
 
@@ -230,8 +242,8 @@
     settle(); look(); tuck();
     if (!calm.matches) { angle = Math.PI / 2; vs = 9; state = 'landed'; last = performance.now(); requestAnimationFrame(step); }
     addEventListener('resize', () => { if (state === 'home' || state === 'landed') { const h = home(); x = h.x; y = h.y; paint(); } look(); tuck(); });
-    addEventListener('scroll', tuck, { passive: true });
-    setTimeout(look, 400); setInterval(() => { if (!document.hidden) look(); }, 1500);
+    let soon = 0; addEventListener('scroll', () => { if (!soon) soon = requestAnimationFrame(() => { soon = 0; tuck(); }); }, { passive: true, capture: true });
+    setTimeout(look, 400); setInterval(() => { if (!document.hidden) { look(); tuck(); } }, 1500);
   }
   window.Amogh = { spring, throw: release, tuck(on = true) { tucked = !!on; tuck(); }, refresh: look };
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
