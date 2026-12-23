@@ -1,6 +1,6 @@
 # Foley
 
-Built by Amogh Sai Krishnan.
+Built by Amogh Sai Krishnan. [Play it](https://amogh-code.github.io/foley/), or see [all my cool projects](https://amogh-code.github.io/).
 
 One sound. Fifteen seconds. Record about five seconds of anything (crush a bottle, tap a glass,
 say a word) and Foley turns it into a 15-second piece of music. Every sound in the result comes
