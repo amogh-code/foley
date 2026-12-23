@@ -69,7 +69,7 @@ node test/audio.test.js      # whole performances rendered and measured, four st
 node test/glasses.test.js    # taps become a song, and the orange dot rings the glasses
 node test/camera.test.js video.y4m   # dist/foley.html with a video as the camera
 node test/mouse.test.js mic.wav      # dist/foley.html with a WAV as the microphone, mouse only
-node build.js                # bundle into dist/foley.html and docs/index.html (GitHub Pages)
+node build.js                # bundle into dist/foley.html and docs/play.html (GitHub Pages)
 ```
 
 ## Deferred (from the spec)
@@ -79,3 +79,7 @@ Phase vocoder, cepstral formant preservation, texture loops.
 ## Third party
 
 Hand tracking is MediaPipe (Apache-2.0), see `vendor/mediapipe/LICENSE`.
+
+## The start page
+
+`index.html` is the start page: what this is, how to use it, then Start. The project itself is `play.html` beside it. The start page is written by [`start/make.mjs`](https://github.com/amogh-code/amogh-code.github.io/tree/main/start) in the home page repo, so change it there. Links with a `?` or `#` skip straight to `play.html`.

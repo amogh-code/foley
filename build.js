@@ -11,5 +11,5 @@ fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/foley.html'), html);
 // GitHub Pages serves docs/
 fs.mkdirSync(path.join(__dirname, 'docs'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'docs/index.html'), html);
+fs.writeFileSync(path.join(__dirname, 'docs/play.html'), html);
 console.log('dist/foley.html', (html.length / 1024).toFixed(1) + ' KB');
